@@ -181,7 +181,7 @@ export default async function PricingPage() {
       ],
     },
     {
-      title: isEn ? '6. Financial Cashbook & E-Invoices' : '6. Tài chính, Sổ quỹ & Hóa đơn điện tử',
+      title: isEn ? '6. Financial Cashbook & Reports' : '6. Tài chính & Sổ quỹ',
       rows: [
         {
           label: isEn ? 'Front-desk cashbook & cashflow tracking' : 'Quản lý sổ quỹ thu chi tiền mặt lễ tân',
@@ -306,7 +306,7 @@ export default async function PricingPage() {
             {t('addons.title')}
           </h2>
           <ul data-reveal className="mt-6 border-t border-line lg:mt-10 lg:rounded-box lg:border lg:bg-panel">
-            {ADDON_IDS.map((a) => (
+            {ADDON_IDS.filter((a) => a !== 'invoices').map((a) => (
               <li
                 key={a}
                 className="grid gap-1 border-b border-line/70 py-4 last:border-b-0 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)_260px] lg:items-center lg:gap-8 lg:px-7 lg:py-[22px]"

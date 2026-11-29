@@ -34,6 +34,50 @@ function Skeleton({ className }: { className?: string }) {
   return <div className={`animate-pulse bg-fg/10 rounded-lg ${className || ''}`} />
 }
 
+const ICAL_PLATFORMS: {
+  id: string
+  name: string
+  short: string
+  color: string
+  subtitle: string
+}[] = [
+  {
+    id: 'AIRBNB',
+    name: 'Airbnb',
+    short: 'A',
+    color: '#FF5A5F',
+    subtitle: 'Đồng bộ lịch 2 chiều cho từng căn / phòng',
+  },
+  {
+    id: 'BOOKING_COM',
+    name: 'Booking.com',
+    short: 'B',
+    color: '#003580',
+    subtitle: 'Đồng bộ lịch 2 chiều (căn hộ, villa, homestay)',
+  },
+  {
+    id: 'AGODA',
+    name: 'Agoda Homes',
+    short: 'Ag',
+    color: '#5392F9',
+    subtitle: 'Đồng bộ lịch 2 chiều cho homestay & villa',
+  },
+  {
+    id: 'VRBO',
+    name: 'Vrbo / Expedia',
+    short: 'V',
+    color: '#3B5998',
+    subtitle: 'Đồng bộ lịch 2 chiều chuẩn iCalendar (.ics)',
+  },
+  {
+    id: 'GOOGLE',
+    name: 'Google Calendar / Khác',
+    short: 'G',
+    color: '#0F9D58',
+    subtitle: 'Đồng bộ lịch cá nhân & các kênh hỗ trợ .ics',
+  },
+]
+
 const ICAL_CHANNEL_LABELS: Record<string, string> = {
   AIRBNB: 'Airbnb',
   BOOKING_COM: 'Booking.com',
@@ -102,10 +146,10 @@ export default function OtaChannelsPage() {
     fetchIcalFeeds()
   }, [fetchIcalFeeds])
 
-  const openCreateIcalModal = () => {
+  const openCreateIcalModal = (channelId = 'AIRBNB') => {
     setEditingFeed(null)
     setNewFeedRoomTypeId(roomTypes[0]?.id || '')
-    setNewFeedChannel('AIRBNB')
+    setNewFeedChannel(channelId)
     setNewFeedName('')
     setNewFeedImportUrl('')
     setNewFeedActive(true)
@@ -283,7 +327,7 @@ export default function OtaChannelsPage() {
               )}
               <Button
                 size="sm"
-                onClick={openCreateIcalModal}
+                onClick={() => openCreateIcalModal('AIRBNB')}
                 className="text-xs bg-acc text-acc-fg hover:bg-acc/90 shadow-xs"
               >
                 <Plus className="w-3.5 h-3.5 mr-1.5" />
@@ -291,6 +335,51 @@ export default function OtaChannelsPage() {
               </Button>
             </div>
           )}
+        </div>
+
+        {/* Supported OTA Platforms Quick-Connect Grid */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+          {ICAL_PLATFORMS.map((plat) => {
+            const count = icalFeeds.filter((f) =>
+              plat.id === 'GOOGLE' ? f.channel === 'GOOGLE' || f.channel === 'OTHER' || f.channel === 'TRAVELOKA' : f.channel === plat.id
+            ).length
+            return (
+              <Card key={plat.id} className="border-line bg-panel shadow-xs hover:border-acc/50 transition-colors">
+                <CardContent className="p-4 flex flex-col justify-between h-full gap-3">
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <div
+                          className="w-8 h-8 rounded-ctl flex items-center justify-center font-bold text-white text-xs shrink-0"
+                          style={{ backgroundColor: plat.color }}
+                        >
+                          {plat.short}
+                        </div>
+                        <span className="font-semibold text-fg text-xs truncate">{plat.name}</span>
+                      </div>
+                      {count > 0 && (
+                        <span className="px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 shrink-0">
+                          {count} tài khoản
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-[11px] text-muted leading-relaxed">{plat.subtitle}</p>
+                  </div>
+                  {canEdit && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => openCreateIcalModal(plat.id)}
+                      className="w-full h-7 text-[11px] border-line hover:bg-fg/5 text-fg"
+                    >
+                      <Plus className="w-3 h-3 mr-1" />
+                      {count > 0 ? 'Thêm tài khoản' : 'Kết nối ngay'}
+                    </Button>
+                  )}
+                </CardContent>
+              </Card>
+            )
+          })}
         </div>
 
         <Card className="border-line overflow-hidden shadow-xs bg-panel">
@@ -313,7 +402,7 @@ export default function OtaChannelsPage() {
               {canEdit && (
                 <Button
                   size="sm"
-                  onClick={openCreateIcalModal}
+                  onClick={() => openCreateIcalModal('AIRBNB')}
                   className="text-xs bg-acc text-acc-fg hover:bg-acc/90 mt-2"
                 >
                   <Plus className="w-3.5 h-3.5 mr-1.5" />
