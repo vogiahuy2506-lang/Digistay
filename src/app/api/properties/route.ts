@@ -46,6 +46,11 @@ export async function GET(request: NextRequest) {
           where: { isPrimary: true },
           take: 1,
         },
+        websiteSettings: {
+          select: {
+            isPublished: true,
+          },
+        },
         amenities: {
           include: {
             amenity: true,

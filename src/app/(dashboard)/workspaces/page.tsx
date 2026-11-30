@@ -439,20 +439,53 @@ export default function WorkspacesPage() {
         {loading ? (
           <Loading className="py-20" text={t('searchPlaceholder')} />
         ) : visible.length === 0 ? (
-          <div className="mt-6 rounded-box border border-line bg-panel px-6 py-16 text-center">
-            <p className="text-body text-fg">{emptyText.title}</p>
-            <p className="mt-1.5 text-small text-muted">{emptyText.text}</p>
-            {(workspaces.length === 0 || (tab === 'owned' && !query.trim())) && (
-              <Button className="mt-6" onClick={openCreate}>
+          workspaces.length === 0 ? (
+            <div className="mt-8 rounded-2xl border border-line bg-panel p-8 sm:p-10 text-center shadow-xs">
+              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-acc/10 text-acc">
+                <Sparkles className="h-6 w-6" aria-hidden="true" />
+              </div>
+              <h2 className="mt-4 text-lg font-semibold text-fg">{emptyText.title}</h2>
+              <p className="mx-auto mt-1.5 max-w-md text-small text-muted">{emptyText.text}</p>
+
+              <div className="mx-auto mt-7 grid max-w-2xl grid-cols-1 gap-3 text-left sm:grid-cols-3">
+                <div className="rounded-xl border border-line bg-page/60 p-3.5">
+                  <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-acc/10 text-xs font-semibold text-acc">1</span>
+                  <p className="mt-2 text-xs font-semibold text-fg">Nhập thông tin khách sạn</p>
+                  <p className="mt-0.5 text-[11px] text-muted">Điền 1 biểu mẫu duy nhất để khởi tạo doanh nghiệp và cơ sở đầu tiên.</p>
+                </div>
+                <div className="rounded-xl border border-line bg-page/60 p-3.5">
+                  <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-acc/10 text-xs font-semibold text-acc">2</span>
+                  <p className="mt-2 text-xs font-semibold text-fg">Thêm phòng & bảng giá</p>
+                  <p className="mt-0.5 text-[11px] text-muted">Thiết lập hạng phòng, ảnh minh họa và chính sách đặt cọc.</p>
+                </div>
+                <div className="rounded-xl border border-line bg-page/60 p-3.5">
+                  <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-acc/10 text-xs font-semibold text-acc">3</span>
+                  <p className="mt-2 text-xs font-semibold text-fg">Xuất bản website đón khách</p>
+                  <p className="mt-0.5 text-[11px] text-muted">Nhận đơn đặt phòng trực tiếp và đồng bộ lịch tự động.</p>
+                </div>
+              </div>
+
+              <Button className="mt-7" onClick={openCreate}>
                 <Plus className="w-4 h-4 mr-1.5" aria-hidden="true" />
                 {t('empty.action')}
               </Button>
-            )}
-          </div>
+            </div>
+          ) : (
+            <div className="mt-6 rounded-2xl border border-line bg-panel px-6 py-16 text-center">
+              <p className="text-body font-medium text-fg">{emptyText.title}</p>
+              <p className="mt-1.5 text-small text-muted">{emptyText.text}</p>
+              {tab === 'owned' && !query.trim() && (
+                <Button className="mt-6" onClick={openCreate}>
+                  <Plus className="w-4 h-4 mr-1.5" aria-hidden="true" />
+                  {t('empty.action')}
+                </Button>
+              )}
+            </div>
+          )
         ) : (
-          <ul className="mt-6 border-t border-line">
+          <div className="mt-6 grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
             {visible.map((ws) => (
-              <WorkspaceRow
+              <WorkspaceCard
                 key={ws.id}
                 workspace={ws}
                 isOwner={ws.ownerId === user?.id}
@@ -475,7 +508,7 @@ export default function WorkspacesPage() {
                 onLeave={() => setLeaving(ws)}
               />
             ))}
-          </ul>
+          </div>
         )}
 
         {/* The owner's workspaces deleted in the last 30 days, to restore. */}
@@ -564,10 +597,17 @@ interface WorkspaceRowProps {
   onLeave: () => void
 }
 
-/** One row: name and slug on the left, counts, then the way in. */
-function WorkspaceRow({ workspace, isOwner, role, labels, roleLabel, onEdit, onRemove, onLeave }: WorkspaceRowProps) {
+/** One workspace card: logo/initials, name, role badge, description, counts, actions. */
+function WorkspaceCard({ workspace, isOwner, role, labels, roleLabel, onEdit, onRemove, onLeave }: WorkspaceRowProps) {
   // Locked out (over the plan, or by an admin): listed, not openable.
   const locked = workspace.planLocked || workspace.disabled
+  const initials = workspace.name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0]?.toUpperCase() ?? '')
+    .join('') || 'DS'
+
   const menuTrigger = (
     <button
       type="button"
@@ -580,80 +620,107 @@ function WorkspaceRow({ workspace, isOwner, role, labels, roleLabel, onEdit, onR
   )
 
   return (
-    <li className="border-b border-line">
-      <div className="flex items-center gap-3 py-3.5">
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <Building2 className="w-4 h-4 text-muted shrink-0" aria-hidden="true" />
-            {locked ? (
-              <span className="text-body font-medium text-muted truncate">{workspace.name}</span>
+    <div
+      className={cn(
+        'group relative flex flex-col justify-between rounded-2xl border border-line bg-panel p-5 transition-all duration-160',
+        locked ? 'opacity-80' : 'hover:border-acc/40 hover:shadow-sm'
+      )}
+    >
+      <div>
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-line bg-acc/10 text-sm font-semibold text-acc">
+              {workspace.logo ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={workspace.logo} alt={workspace.name} className="h-full w-full object-cover" />
+              ) : (
+                initials
+              )}
+            </div>
+            <div className="min-w-0">
+              {locked ? (
+                <p className="text-body font-semibold text-muted truncate">{workspace.name}</p>
+              ) : (
+                <Link
+                  href={routes.workspace(workspace.slug)}
+                  className="block text-body font-semibold text-fg truncate hover:text-acc rounded-ctl focus:outline-none focus-visible:ring-2 focus-visible:ring-acc"
+                >
+                  {workspace.name}
+                </Link>
+              )}
+              <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                <span className="rounded-md bg-plain-soft px-2 py-0.5 text-[11px] font-medium text-plain">
+                  {isOwner ? labels.owner : role ? roleLabel(role) : ''}
+                </span>
+                {locked && (
+                  <span className="rounded-md bg-err-soft px-2 py-0.5 text-[11px] font-medium text-err">
+                    {labels.planLocked}
+                  </span>
+                )}
+              </div>
+            </div>
+          </div>
+
+          <div className="shrink-0">
+            {isOwner ? (
+              <Dropdown align="right" trigger={menuTrigger} className="min-w-[180px]">
+                <DropdownItem onClick={onEdit} icon={<Pencil className="w-4 h-4" />}>
+                  {labels.edit}
+                </DropdownItem>
+                <DropdownDivider />
+                <DropdownItem onClick={onRemove} danger icon={<Trash2 className="w-4 h-4" />}>
+                  {labels.remove}
+                </DropdownItem>
+              </Dropdown>
             ) : (
-              <Link
-                href={routes.workspace(workspace.slug)}
-                className="text-body font-medium text-fg truncate hover:text-acc rounded-ctl focus:outline-none focus-visible:ring-2 focus-visible:ring-acc"
-              >
-                {workspace.name}
-              </Link>
-            )}
-            <span className="shrink-0 rounded-sm bg-plain-soft px-1.5 py-0.5 text-[11px] text-plain">
-              {isOwner ? labels.owner : role ? roleLabel(role) : ''}
-            </span>
-            {locked && (
-              <span className="shrink-0 rounded-sm bg-err-soft px-1.5 py-0.5 text-[11px] text-err">{labels.planLocked}</span>
+              <Dropdown align="right" trigger={menuTrigger} className="min-w-[180px]">
+                <DropdownItem onClick={onLeave} danger icon={<LogOut className="w-4 h-4" />}>
+                  {labels.leave}
+                </DropdownItem>
+              </Dropdown>
             )}
           </div>
-          {locked ? (
-            <p className="mt-1 text-small text-err">{workspace.disabled ? labels.disabledNote : labels.planLockedNote}</p>
-          ) : workspace.description && (
-            <p className="mt-1 text-small text-muted line-clamp-1">{workspace.description}</p>
-          )}
-          <p className="mt-1.5 text-small text-muted flex items-center gap-3 flex-wrap">
-            <span className="tabular-nums">{labels.properties}</span>
-            <span aria-hidden="true" className="w-px h-3 bg-line" />
-            <span className="flex items-center gap-1.5 tabular-nums">
-              <Users className="w-3.5 h-3.5" aria-hidden="true" />
-              {labels.members}
-            </span>
-          </p>
         </div>
 
-        {isOwner ? (
-          <Dropdown
-            align="right"
-            trigger={menuTrigger}
-            className="min-w-[180px]"
-          >
-            <DropdownItem onClick={onEdit} icon={<Pencil className="w-4 h-4" />}>
-              {labels.edit}
-            </DropdownItem>
-            <DropdownDivider />
-            <DropdownItem onClick={onRemove} danger icon={<Trash2 className="w-4 h-4" />}>
-              {labels.remove}
-            </DropdownItem>
-          </Dropdown>
+        {locked ? (
+          <p className="mt-3 rounded-lg bg-err-soft/50 px-3 py-2 text-xs text-err">
+            {workspace.disabled ? labels.disabledNote : labels.planLockedNote}
+          </p>
+        ) : workspace.description ? (
+          <p className="mt-3 text-small text-muted line-clamp-2 min-h-[2.5rem]">{workspace.description}</p>
         ) : (
-          <Dropdown align="right" trigger={menuTrigger} className="min-w-[180px]">
-            <DropdownItem onClick={onLeave} danger icon={<LogOut className="w-4 h-4" />}>
-              {labels.leave}
-            </DropdownItem>
-          </Dropdown>
+          <p className="mt-3 text-xs text-muted/70 font-mono truncate">/{workspace.slug}</p>
         )}
 
-        {!locked && (
+        <div className="mt-4 flex items-center gap-2.5">
+          <div className="flex flex-1 items-center gap-2 rounded-xl border border-line/70 bg-page/60 px-3 py-2">
+            <Building2 className="h-4 w-4 text-acc shrink-0" aria-hidden="true" />
+            <span className="text-xs font-medium text-fg tabular-nums truncate">{labels.properties}</span>
+          </div>
+          <div className="flex flex-1 items-center gap-2 rounded-xl border border-line/70 bg-page/60 px-3 py-2">
+            <Users className="h-4 w-4 text-muted shrink-0" aria-hidden="true" />
+            <span className="text-xs font-medium text-fg tabular-nums truncate">{labels.members}</span>
+          </div>
+        </div>
+      </div>
+
+      {!locked && (
+        <div className="mt-4 flex items-center justify-between gap-2 border-t border-line pt-3.5">
+          <span className="text-[11px] text-muted font-mono truncate">/{workspace.slug}</span>
           <Link
             href={routes.workspace(workspace.slug)}
             className={cn(
-              'inline-flex items-center gap-1.5 rounded-ctl border border-ink px-3 h-9 sm:h-8 text-small font-medium text-fg',
-              'hover:bg-panel transition-colors duration-160 shrink-0',
-              'focus:outline-none focus-visible:ring-2 focus-visible:ring-acc focus-visible:ring-offset-2 focus-visible:ring-offset-page'
+              'inline-flex items-center gap-1.5 rounded-ctl bg-acc/10 px-3 h-8 text-xs font-semibold text-acc',
+              'hover:bg-acc hover:text-white transition-colors duration-160 shrink-0',
+              'focus:outline-none focus-visible:ring-2 focus-visible:ring-acc focus-visible:ring-offset-2 focus-visible:ring-offset-panel'
             )}
           >
             {labels.open}
-            <ArrowRight className="w-4 h-4" aria-hidden="true" />
+            <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
           </Link>
-        )}
-      </div>
-    </li>
+        </div>
+      )}
+    </div>
   )
 }
 

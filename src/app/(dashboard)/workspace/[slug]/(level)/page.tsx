@@ -3,7 +3,7 @@
 import * as React from 'react'
 import Link from 'next/link'
 import { useParams, useRouter } from 'next/navigation'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import {
   Alert,
   AlertDescription,
@@ -27,7 +27,10 @@ import {
   BedDouble,
   Building2,
   Calendar,
+  CreditCard,
   ExternalLink,
+  Globe,
+  MapPin,
   MoreVertical,
   Newspaper,
   Plus,
@@ -38,6 +41,7 @@ import {
 import { apiError } from '@/lib/i18n/api-errors'
 import { addressLocality } from '@/lib/vn-admin/address'
 import { RecentlyDeleted } from '@/components/deletion/recently-deleted'
+import { PROPERTY_TYPE_LABELS, type PropertyTypeValue } from '@/lib/properties/property-types'
 
 interface Property {
   id: string
@@ -47,6 +51,11 @@ interface Property {
   /** Locked because the workspace is over its plan (src/lib/billing/overage.ts): read-only. */
   planLockedAt?: string | null
   subdomain: string
+  logo?: string | null
+  coverImage?: string | null
+  images?: { id: string; url: string; isPrimary: boolean }[]
+  websiteSettings?: { isPublished: boolean } | null
+  roomTypes?: { id: string; totalRooms: number; isActive: boolean }[]
   address: string | null
   city: string | null
   district: string | null
@@ -59,6 +68,7 @@ interface Property {
  * as /workspaces lists workspaces.
  */
 export default function WorkspaceDashboardPage() {
+  const locale = useLocale()
   const t = useTranslations('workspaceHome')
   const tb = useTranslations('dash.billing')
   const tc = useTranslations('dash.common.nav')
@@ -67,6 +77,8 @@ export default function WorkspaceDashboardPage() {
   const slug = params.slug
   const { workspace, loading: wsLoading } = useWorkspace()
   const canBilling = useCan('billing_manage') || access?.isOwner
+  const canMembers = useCan('members_manage') || access?.isOwner
+  const canSettings = useCan('workspace_settings') || access?.isOwner
   const canAddProperty = useCan('properties_create')
 
   const [properties, setProperties] = React.useState<Property[]>([])
@@ -140,20 +152,49 @@ export default function WorkspaceDashboardPage() {
 
   return (
     <div>
-      {/* Header aligned like /workspaces */}
-      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-5">
+      {/* Header aligned like /workspaces with quick workspace shortcuts */}
+      <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-5">
         <div className="max-w-xl">
           <h1 className="font-serif text-[30px] leading-[1.15] tracking-[-0.02em] text-fg sm:text-[38px]">
             {t('title')}
           </h1>
           <p className="mt-2 text-small text-muted sm:text-body">{t('lead')}</p>
         </div>
-        {canAddProperty && (
-          <Button onClick={() => setCreatePropertyOpen(true)} className="shrink-0 self-start sm:self-auto">
-            <Plus className="w-4 h-4 mr-1.5" aria-hidden="true" />
-            {t('addProperty')}
-          </Button>
-        )}
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          {canMembers && (
+            <Link
+              href={routes.members(slug)}
+              className="inline-flex items-center gap-1.5 h-9 px-3 rounded-ctl border border-line bg-panel text-xs font-medium text-fg hover:border-muted transition-colors"
+            >
+              <Users className="w-3.5 h-3.5 text-muted" aria-hidden="true" />
+              {tc('members')}
+            </Link>
+          )}
+          {canBilling && (
+            <Link
+              href={routes.billing(slug)}
+              className="inline-flex items-center gap-1.5 h-9 px-3 rounded-ctl border border-line bg-panel text-xs font-medium text-fg hover:border-muted transition-colors"
+            >
+              <CreditCard className="w-3.5 h-3.5 text-muted" aria-hidden="true" />
+              {tc('billing')}
+            </Link>
+          )}
+          {canSettings && (
+            <Link
+              href={routes.settings(slug)}
+              className="inline-flex items-center gap-1.5 h-9 px-3 rounded-ctl border border-line bg-panel text-xs font-medium text-fg hover:border-muted transition-colors"
+            >
+              <Settings className="w-3.5 h-3.5 text-muted" aria-hidden="true" />
+              {tc('settings')}
+            </Link>
+          )}
+          {canAddProperty && (
+            <Button onClick={() => setCreatePropertyOpen(true)} className="shrink-0">
+              <Plus className="w-4 h-4 mr-1.5" aria-hidden="true" />
+              {t('addProperty')}
+            </Button>
+          )}
+        </div>
       </div>
 
       {error ? (
@@ -196,8 +237,11 @@ export default function WorkspaceDashboardPage() {
       {loading ? (
         <Loading className="py-20" text={t('searchPlaceholder')} />
       ) : visible.length === 0 ? (
-        <div className="mt-6 rounded-box border border-line bg-panel px-6 py-16 text-center">
-          <p className="text-body text-fg">{emptyText.title}</p>
+        <div className="mt-6 rounded-2xl border border-line bg-panel px-6 py-16 text-center">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-acc/10 text-acc">
+            <Building2 className="h-6 w-6" aria-hidden="true" />
+          </div>
+          <p className="mt-4 text-body font-medium text-fg">{emptyText.title}</p>
           <p className="mt-1.5 text-small text-muted">{emptyText.text}</p>
           {(properties.length === 0 || (tab === 'active' && !query.trim())) && canAddProperty && (
             <Button onClick={() => setCreatePropertyOpen(true)} className="mt-6">
@@ -207,12 +251,13 @@ export default function WorkspaceDashboardPage() {
           )}
         </div>
       ) : (
-        <ul className="mt-6 border-t border-line">
+        <div className="mt-6 grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
           {visible.map((property) => (
-            <PropertyRow
+            <PropertyCard
               key={property.id}
               property={property}
               slug={slug}
+              locale={locale}
               href={routes.property(slug, property.id)}
               labels={{
                 active: t('active'),
@@ -225,10 +270,11 @@ export default function WorkspaceDashboardPage() {
                 bookings: t('actions.bookings'),
                 settings: t('actions.settings'),
                 blog: tc('blog'),
+                website: tc('website'),
               }}
             />
           ))}
-        </ul>
+        </div>
       )}
 
       {/* Properties deleted in the last 30 days, for the owner (who alone gets the list). */}
@@ -253,9 +299,10 @@ function Count({ value }: { value: number }) {
   return <span className="ml-1.5 text-xs text-muted tabular-nums">{value}</span>
 }
 
-interface PropertyRowProps {
+interface PropertyCardProps {
   property: Property
   slug: string
+  locale: string
   href: string
   labels: {
     active: string
@@ -268,14 +315,23 @@ interface PropertyRowProps {
     bookings: string
     settings: string
     blog: string
+    website: string
   }
 }
 
-/** One property: name and address on the left, counts, actions dropdown, then the way in. */
-function PropertyRow({ property, slug, href, labels }: PropertyRowProps) {
+/** One property card: banner photo, logo, status & website badges, location, room count, and quick actions. */
+function PropertyCard({ property, slug, locale, href, labels }: PropertyCardProps) {
   const router = useRouter()
-  // Where first (ward, or an older row's district, and province), then the street: the row shows one line.
+  const isEn = locale === 'en'
   const where = [addressLocality(property), property.city, property.address].filter(Boolean).join(', ')
+  const bannerUrl = property.coverImage || property.images?.[0]?.url || null
+  const isPublished = Boolean(property.websiteSettings?.isPublished)
+  const totalPhysicalRooms = (property.roomTypes ?? []).reduce(
+    (sum, rt) => sum + (rt.isActive ? rt.totalRooms : 0),
+    0
+  )
+  const typeMeta = PROPERTY_TYPE_LABELS[property.type as PropertyTypeValue]
+  const typeLabel = typeMeta ? (isEn ? typeMeta.en : typeMeta.vi) : property.type
 
   const menuTrigger = (
     <button
@@ -289,89 +345,194 @@ function PropertyRow({ property, slug, href, labels }: PropertyRowProps) {
   )
 
   return (
-    <li className="border-b border-line">
-      <div className="flex items-center gap-3 py-3.5">
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <Building2 className="w-4 h-4 text-muted shrink-0" aria-hidden="true" />
+    <div className="group flex flex-col overflow-hidden rounded-2xl border border-line bg-panel transition-all duration-160 hover:border-acc/40 hover:shadow-sm">
+      {/* Banner / Thumbnail */}
+      <Link href={href} className="relative block h-36 w-full overflow-hidden bg-gradient-to-br from-acc/15 via-page to-panel">
+        {bannerUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={bannerUrl}
+            alt={property.name}
+            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+          />
+        ) : (
+          <div className="flex h-full w-full items-center justify-center">
+            <Building2 className="h-10 w-10 text-acc/35" aria-hidden="true" />
+          </div>
+        )}
+        <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-black/10 to-transparent" />
+
+        {/* Top badges */}
+        <div className="absolute top-3 left-3 flex flex-wrap items-center gap-1.5">
+          <span
+            className={cn(
+              'rounded-md px-2 py-0.5 text-[11px] font-semibold backdrop-blur-sm',
+              property.isActive
+                ? 'bg-emerald-500/90 text-white'
+                : 'bg-zinc-800/80 text-zinc-200'
+            )}
+          >
+            {property.isActive ? labels.active : labels.paused}
+          </span>
+          {property.planLockedAt && (
+            <span className="rounded-md bg-err/90 px-2 py-0.5 text-[11px] font-semibold text-white backdrop-blur-sm">
+              {labels.planLocked}
+            </span>
+          )}
+        </div>
+
+        <div className="absolute top-3 right-3">
+          <span
+            className={cn(
+              'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-medium backdrop-blur-sm',
+              isPublished
+                ? 'bg-black/60 text-emerald-300 border border-emerald-400/30'
+                : 'bg-black/55 text-zinc-300 border border-white/15'
+            )}
+          >
+            <Globe className="w-3 h-3" aria-hidden="true" />
+            {isPublished ? (isEn ? 'Live' : 'Đã xuất bản') : (isEn ? 'Draft' : 'Bản nháp')}
+          </span>
+        </div>
+
+        {/* Property logo badge */}
+        {property.logo && (
+          <div className="absolute bottom-2.5 left-3 h-10 w-10 overflow-hidden rounded-xl border border-white/30 bg-white/95 p-0.5 shadow-sm">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={property.logo} alt="" className="h-full w-full object-contain" />
+          </div>
+        )}
+      </Link>
+
+      {/* Body */}
+      <div className="flex flex-1 flex-col p-4 sm:p-5">
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0">
             <Link
               href={href}
-              className="text-body font-medium text-fg truncate hover:text-acc rounded-ctl focus:outline-none focus-visible:ring-2 focus-visible:ring-acc"
+              className="block text-body font-semibold text-fg truncate hover:text-acc rounded-ctl focus:outline-none focus-visible:ring-2 focus-visible:ring-acc"
             >
               {property.name}
             </Link>
-            <span
-              className={cn(
-                'shrink-0 rounded-sm px-1.5 py-0.5 text-[11px]',
-                property.isActive ? 'bg-ok-soft text-ok' : 'bg-plain-soft text-plain'
-              )}
-            >
-              {property.isActive ? labels.active : labels.paused}
+            <span className="mt-1 inline-block rounded-md bg-plain-soft px-2 py-0.5 text-[11px] font-medium text-plain">
+              {typeLabel}
             </span>
-            {property.planLockedAt && (
-              <span className="shrink-0 rounded-sm bg-err-soft px-1.5 py-0.5 text-[11px] text-err">{labels.planLocked}</span>
-            )}
           </div>
-          {where && <p className="mt-1 text-small text-muted line-clamp-1">{where}</p>}
-          <p className="mt-1.5 text-small text-muted flex items-center gap-3 flex-wrap">
-            <span className="tabular-nums">{labels.roomTypes}</span>
-            {property.subdomain && (
-              <>
-                <span aria-hidden="true" className="w-px h-3 bg-line" />
-                <span className="tabular-nums text-muted">{property.subdomain}.digistay.vn</span>
-              </>
-            )}
-          </p>
+
+          <div className="shrink-0 -mr-1 -mt-1">
+            <Dropdown align="right" trigger={menuTrigger} className="min-w-[180px]">
+              {property.subdomain && (
+                <DropdownItem
+                  onClick={() => window.open(routes.publicSite(property.subdomain), '_blank')}
+                  icon={<ExternalLink className="w-4 h-4" />}
+                >
+                  {labels.viewWebsite}
+                </DropdownItem>
+              )}
+              <DropdownItem
+                onClick={() => router.push(routes.propertyBookings(slug, property.id))}
+                icon={<Calendar className="w-4 h-4" />}
+              >
+                {labels.bookings}
+              </DropdownItem>
+              <DropdownItem
+                onClick={() => router.push(routes.propertyRooms(slug, property.id))}
+                icon={<BedDouble className="w-4 h-4" />}
+              >
+                {labels.rooms}
+              </DropdownItem>
+              <DropdownItem
+                onClick={() => router.push(routes.propertyBlog(slug, property.id))}
+                icon={<Newspaper className="w-4 h-4" />}
+              >
+                {labels.blog}
+              </DropdownItem>
+              <DropdownDivider />
+              <DropdownItem
+                onClick={() => router.push(routes.propertySettings(slug, property.id))}
+                icon={<Settings className="w-4 h-4" />}
+              >
+                {labels.settings}
+              </DropdownItem>
+            </Dropdown>
+          </div>
         </div>
 
-        <Dropdown align="right" trigger={menuTrigger} className="min-w-[180px]">
+        <div className="mt-3 space-y-1.5 text-xs text-muted">
+          {where && (
+            <p className="flex items-start gap-1.5 line-clamp-1">
+              <MapPin className="w-3.5 h-3.5 shrink-0 mt-0.5 text-muted/80" aria-hidden="true" />
+              <span className="truncate">{where}</span>
+            </p>
+          )}
           {property.subdomain && (
-            <DropdownItem
-              onClick={() => window.open(routes.publicSite(property.subdomain), '_blank')}
-              icon={<ExternalLink className="w-4 h-4" />}
-            >
-              {labels.viewWebsite}
-            </DropdownItem>
+            <p className="flex items-center gap-1.5">
+              <Globe className="w-3.5 h-3.5 shrink-0 text-muted/80" aria-hidden="true" />
+              <span className="truncate font-mono text-[11px]">{property.subdomain}.digistay.vn</span>
+            </p>
           )}
-          <DropdownItem
-            onClick={() => router.push(routes.propertyBookings(slug, property.id))}
-            icon={<Calendar className="w-4 h-4" />}
-          >
-            {labels.bookings}
-          </DropdownItem>
-          <DropdownItem
-            onClick={() => router.push(routes.propertyRooms(slug, property.id))}
-            icon={<BedDouble className="w-4 h-4" />}
-          >
-            {labels.rooms}
-          </DropdownItem>
-          <DropdownItem
-            onClick={() => router.push(routes.propertyBlog(slug, property.id))}
-            icon={<Newspaper className="w-4 h-4" />}
-          >
-            {labels.blog}
-          </DropdownItem>
-          <DropdownDivider />
-          <DropdownItem
-            onClick={() => router.push(routes.property(slug, property.id))}
-            icon={<Settings className="w-4 h-4" />}
-          >
-            {labels.settings}
-          </DropdownItem>
-        </Dropdown>
+        </div>
 
-        <Link
-          href={href}
-          className={cn(
-            'inline-flex items-center gap-1.5 rounded-ctl border border-ink px-3 h-9 sm:h-8 text-small font-medium text-fg',
-            'hover:bg-panel transition-colors duration-160 shrink-0',
-            'focus:outline-none focus-visible:ring-2 focus-visible:ring-acc focus-visible:ring-offset-2 focus-visible:ring-offset-page'
+        <div className="mt-3.5 flex items-center gap-2 text-xs">
+          <span className="inline-flex items-center gap-1.5 rounded-lg border border-line/70 bg-page/60 px-2.5 py-1.5 font-medium text-fg tabular-nums">
+            <BedDouble className="w-3.5 h-3.5 text-acc" aria-hidden="true" />
+            {labels.roomTypes}
+          </span>
+          {totalPhysicalRooms > 0 && (
+            <span className="inline-flex items-center rounded-lg border border-line/70 bg-page/60 px-2.5 py-1.5 font-medium text-muted tabular-nums">
+              {totalPhysicalRooms} {isEn ? 'rooms' : 'phòng'}
+            </span>
           )}
-        >
-          {labels.open}
-          <ArrowRight className="w-4 h-4" aria-hidden="true" />
-        </Link>
+        </div>
+
+        {/* Footer quick actions */}
+        <div className="mt-auto pt-4">
+          <div className="flex items-center justify-between gap-2 border-t border-line pt-3.5">
+            <div className="flex items-center gap-1">
+              <Link
+                href={routes.propertyBookings(slug, property.id)}
+                title={labels.bookings}
+                aria-label={labels.bookings}
+                className="flex h-8 w-8 items-center justify-center rounded-ctl text-muted hover:bg-fg/5 hover:text-fg transition-colors"
+              >
+                <Calendar className="w-4 h-4" aria-hidden="true" />
+              </Link>
+              <Link
+                href={routes.propertyWebsite(slug, property.id)}
+                title={labels.website}
+                aria-label={labels.website}
+                className="flex h-8 w-8 items-center justify-center rounded-ctl text-muted hover:bg-fg/5 hover:text-fg transition-colors"
+              >
+                <Globe className="w-4 h-4" aria-hidden="true" />
+              </Link>
+              {property.subdomain && (
+                <a
+                  href={routes.publicSite(property.subdomain)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title={labels.viewWebsite}
+                  aria-label={labels.viewWebsite}
+                  className="flex h-8 w-8 items-center justify-center rounded-ctl text-muted hover:bg-fg/5 hover:text-fg transition-colors"
+                >
+                  <ExternalLink className="w-4 h-4" aria-hidden="true" />
+                </a>
+              )}
+            </div>
+
+            <Link
+              href={href}
+              className={cn(
+                'inline-flex items-center gap-1.5 rounded-ctl bg-acc/10 px-3 h-8 text-xs font-semibold text-acc',
+                'hover:bg-acc hover:text-white transition-colors duration-160 shrink-0',
+                'focus:outline-none focus-visible:ring-2 focus-visible:ring-acc focus-visible:ring-offset-2 focus-visible:ring-offset-panel'
+              )}
+            >
+              {labels.open}
+              <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+            </Link>
+          </div>
+        </div>
       </div>
-    </li>
+    </div>
   )
 }
