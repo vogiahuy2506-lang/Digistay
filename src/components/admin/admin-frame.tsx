@@ -23,6 +23,7 @@ import {
   Settings,
   ShieldAlert,
   ShieldCheck,
+  Sparkles,
   Sun,
   Ticket,
   Users,
@@ -55,6 +56,7 @@ const NAV_GROUPS: NavGroupDef[] = [
     items: [
       { href: '/admin', key: 'overview', icon: LayoutDashboard },
       { href: '/admin/customers', key: 'customers', icon: Building2 },
+      { href: '/admin/users', key: 'users', icon: User },
       { href: '/admin/orders', key: 'orders', icon: Receipt },
     ],
   },
@@ -62,6 +64,7 @@ const NAV_GROUPS: NavGroupDef[] = [
     groupKey: 'billing',
     items: [
       { href: '/admin/plans', key: 'plans', icon: CreditCard, badge: 'VIP' },
+      { href: '/admin/ai-usage', key: 'aiUsage', icon: Sparkles },
       { href: '/admin/vouchers', key: 'vouchers', icon: Ticket },
       { href: '/admin/einvoices', key: 'einvoices', icon: FileSpreadsheet, badge: 'VAT' },
     ],
@@ -127,6 +130,8 @@ export function AdminFrame({ children }: { children: React.ReactNode }) {
     const allItems: { title: string; href: string; icon: any; category: string }[] = [
       { title: 'Dashboard Tổng quan & Tăng trưởng', href: '/admin', icon: LayoutDashboard, category: 'Nền tảng' },
       { title: 'Quản lý Khách hàng & Workspace lưu trú', href: '/admin/customers', icon: Building2, category: 'Khách hàng' },
+      { title: 'Quản lý Tài khoản, Gói & Tặng AI Credit', href: '/admin/users', icon: User, category: 'Khách hàng' },
+      { title: 'Giám sát AI Credit & Chi phí Gemini', href: '/admin/ai-usage', icon: Sparkles, category: 'Kinh doanh' },
       { title: 'Quản lý Đơn hàng thanh toán gói cước', href: '/admin/orders', icon: Receipt, category: 'Kinh doanh' },
       { title: 'Quản lý Hóa đơn điện tử Mắt Bão (VAT)', href: '/admin/einvoices', icon: FileSpreadsheet, category: 'Tài chính' },
       { title: 'Quản lý Gói cước & Tạo gói Tùy chỉnh (Custom Plans)', href: '/admin/plans', icon: CreditCard, category: 'Gói cước' },

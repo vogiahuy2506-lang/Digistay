@@ -60,6 +60,7 @@ describe('Admin Platform Settings API (/api/admin/platform-settings)', () => {
       gemini: { apiKey: '••••••••', defaultModel: 'gemini-2.5-flash', temperature: 0.7 },
       smtp: { host: 'smtp.gmail.com', port: 587, username: 'user', fromName: 'Digistay', fromEmail: 'support@digistay.vn', secure: false },
       branding: { companyName: 'Digistay', legalName: 'Digistay LLC', hotline: '1900', supportEmail: 'hi@digistay.vn', address: 'HCM', websiteUrl: 'https://digistay.vn' },
+      announcement: { enabled: false, title: '', message: '', tone: 'info', linkLabel: '', linkHref: '' },
     })
 
     const res = await GET()

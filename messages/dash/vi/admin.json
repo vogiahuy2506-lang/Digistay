@@ -16,8 +16,10 @@
     "nav": {
       "overview": "Tổng quan",
       "customers": "Khách hàng",
+      "users": "Tài khoản & Cấp gói",
       "orders": "Đơn hàng gói",
       "plans": "Quản lý gói cước",
+      "aiUsage": "Giám sát AI Credit",
       "vouchers": "Mã giảm giá",
       "einvoices": "Hóa đơn điện tử",
       "activity": "Nhật ký kiểm toán",

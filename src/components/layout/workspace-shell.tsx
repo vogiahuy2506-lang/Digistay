@@ -414,7 +414,88 @@ export function WorkspaceShell(props: WorkspaceShellProps) {
           </div>
         </header>
 
+        <AnnouncementBanner />
         <main className="flex-1 min-w-0">{props.children}</main>
+      </div>
+    </div>
+  )
+}
+
+function AnnouncementBanner() {
+  const [banner, setBanner] = React.useState<{
+    title: string
+    message: string
+    tone: 'info' | 'warn' | 'danger'
+    linkLabel?: string
+    linkHref?: string
+    updatedAt?: string | null
+  } | null>(null)
+  const [dismissed, setDismissed] = React.useState(false)
+
+  React.useEffect(() => {
+    let active = true
+    fetch('/api/announcement', { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json) => {
+        if (!active || !json?.success || !json.data) return
+        const key = `digistay:dismissed-announcement:${json.data.updatedAt || 'default'}`
+        try {
+          if (window.sessionStorage.getItem(key) === '1') return
+        } catch {
+          // Ignore storage errors
+        }
+        setBanner(json.data)
+      })
+      .catch(() => {})
+    return () => {
+      active = false
+    }
+  }, [])
+
+  if (!banner || dismissed) return null
+
+  const toneClass =
+    banner.tone === 'danger'
+      ? 'border-bad/30 bg-bad-soft text-bad'
+      : banner.tone === 'warn'
+        ? 'border-warn/30 bg-warn-soft text-warn'
+        : 'border-acc/25 bg-acc-soft text-fg'
+
+  const handleDismiss = () => {
+    setDismissed(true)
+    const key = `digistay:dismissed-announcement:${banner.updatedAt || 'default'}`
+    try {
+      window.sessionStorage.setItem(key, '1')
+    } catch {
+      // Ignore storage errors
+    }
+  }
+
+  return (
+    <div className={cn('border-b px-4 py-2 text-xs', toneClass)} role="status">
+      <div className="mx-auto flex max-w-7xl items-center justify-between gap-3">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
+          {banner.title && <span className="font-semibold">{banner.title}:</span>}
+          <span className="text-fg/90">{banner.message}</span>
+          {banner.linkHref && (
+            <a
+              href={banner.linkHref}
+              target={banner.linkHref.startsWith('http') ? '_blank' : undefined}
+              rel={banner.linkHref.startsWith('http') ? 'noopener noreferrer' : undefined}
+              className="font-semibold underline hover:opacity-80"
+            >
+              {banner.linkLabel || 'Xem thêm'}
+            </a>
+          )}
+        </div>
+        <button
+          type="button"
+          onClick={handleDismiss}
+          aria-label="Đóng thông báo"
+          className="shrink-0 rounded p-1 text-fg/60 hover:bg-fg/10 hover:text-fg"
+        >
+          <X className="h-3.5 w-3.5" />
+        </button>
       </div>
     </div>
   )

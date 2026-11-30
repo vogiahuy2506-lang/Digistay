@@ -15,6 +15,7 @@ import {
   HardDrive,
   Key,
   Mail,
+  Megaphone,
   Receipt,
   RefreshCw,
   Send,
@@ -33,7 +34,7 @@ export default function PlatformSettingsPage() {
   const [testingSmtp, setTestingSmtp] = React.useState(false)
   const [testingMatbao, setTestingMatbao] = React.useState(false)
   const [testEmailTarget, setTestEmailTarget] = React.useState('')
-  const [activeTab, setActiveTab] = React.useState<'payos' | 'matbao' | 'gemini' | 'smtp' | 'branding'>('payos')
+  const [activeTab, setActiveTab] = React.useState<'payos' | 'matbao' | 'gemini' | 'smtp' | 'branding' | 'announcement'>('payos')
 
   const loadSettings = React.useCallback(async () => {
     try {
@@ -213,6 +214,7 @@ export default function PlatformSettingsPage() {
               { id: 'gemini', label: 'Google Gemini AI', icon: Bot },
               { id: 'smtp', label: 'Email SMTP Server', icon: Mail },
               { id: 'branding', label: 'Thông tin Nền tảng', icon: Building2 },
+              { id: 'announcement', label: 'Thông báo Toàn sàn', icon: Megaphone },
             ].map((tab) => {
               const Icon = tab.icon
               const active = activeTab === tab.id
@@ -684,6 +686,133 @@ export default function PlatformSettingsPage() {
                 >
                   {savingKey === 'branding' ? <RefreshCw className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />}
                   Lưu thông tin pháp lý
+                </Button>
+              </div>
+            </div>
+          )}
+
+          {/* TAB 6: System Announcement Banner */}
+          {activeTab === 'announcement' && (
+            <div className="rounded-2xl border border-line bg-panel p-6 shadow-xs space-y-6">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
+                <div>
+                  <h3 className="text-base font-bold text-fg">Banner Thông báo Toàn hệ thống</h3>
+                  <p className="text-xs text-muted">
+                    Hiển thị dải thông báo ở đầu trang quản trị của tất cả khách sạn (bảo trì, cập nhật tính năng, lưu ý pháp lý).
+                  </p>
+                </div>
+                <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-line bg-page px-3 py-1.5 text-xs font-semibold text-fg">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(settings.announcement?.enabled)}
+                    onChange={(e) =>
+                      setSettings({
+                        ...settings,
+                        announcement: { ...settings.announcement, enabled: e.target.checked },
+                      })
+                    }
+                    className="h-4 w-4 accent-acc"
+                  />
+                  <span>{settings.announcement?.enabled ? 'Đang bật hiển thị' : 'Đang tắt'}</span>
+                </label>
+              </div>
+
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                  <label className="text-xs font-semibold text-fg">Tiêu đề ngắn (tuỳ chọn)</label>
+                  <input
+                    type="text"
+                    value={settings.announcement?.title || ''}
+                    onChange={(e) =>
+                      setSettings({
+                        ...settings,
+                        announcement: { ...settings.announcement, title: e.target.value },
+                      })
+                    }
+                    placeholder="Ví dụ: Bảo trì định kỳ / Tính năng mới"
+                    className="mt-1 w-full rounded-ctl border border-line bg-page px-3 py-2 text-xs text-fg"
+                  />
+                </div>
+
+                <div>
+                  <label className="text-xs font-semibold text-fg">Mức độ hiển thị</label>
+                  <select
+                    value={settings.announcement?.tone || 'info'}
+                    onChange={(e) =>
+                      setSettings({
+                        ...settings,
+                        announcement: {
+                          ...settings.announcement,
+                          tone: e.target.value as 'info' | 'warn' | 'danger',
+                        },
+                      })
+                    }
+                    className="mt-1 w-full rounded-ctl border border-line bg-page px-3 py-2 text-xs text-fg"
+                  >
+                    <option value="info">Thông tin (Xanh dương / Trung tính)</option>
+                    <option value="warn">Lưu ý / Bảo trì (Vàng)</option>
+                    <option value="danger">Khẩn cấp (Đỏ)</option>
+                  </select>
+                </div>
+
+                <div className="sm:col-span-2">
+                  <label className="text-xs font-semibold text-fg">Nội dung thông báo</label>
+                  <textarea
+                    rows={3}
+                    value={settings.announcement?.message || ''}
+                    onChange={(e) =>
+                      setSettings({
+                        ...settings,
+                        announcement: { ...settings.announcement, message: e.target.value },
+                      })
+                    }
+                    placeholder="Hệ thống sẽ nâng cấp nhẹ vào 02:00 - 02:15 sáng Chủ Nhật. Mọi dữ liệu đặt phòng được bảo toàn."
+                    className="mt-1 w-full rounded-ctl border border-line bg-page px-3 py-2 text-xs text-fg"
+                  />
+                </div>
+
+                <div>
+                  <label className="text-xs font-semibold text-fg">Nhãn liên kết (tuỳ chọn)</label>
+                  <input
+                    type="text"
+                    value={settings.announcement?.linkLabel || ''}
+                    onChange={(e) =>
+                      setSettings({
+                        ...settings,
+                        announcement: { ...settings.announcement, linkLabel: e.target.value },
+                      })
+                    }
+                    placeholder="Xem chi tiết"
+                    className="mt-1 w-full rounded-ctl border border-line bg-page px-3 py-2 text-xs text-fg"
+                  />
+                </div>
+
+                <div>
+                  <label className="text-xs font-semibold text-fg">Đường dẫn liên kết (tuỳ chọn)</label>
+                  <input
+                    type="text"
+                    value={settings.announcement?.linkHref || ''}
+                    onChange={(e) =>
+                      setSettings({
+                        ...settings,
+                        announcement: { ...settings.announcement, linkHref: e.target.value },
+                      })
+                    }
+                    placeholder="https://digistay.vn/changelog"
+                    className="mt-1 w-full rounded-ctl border border-line bg-page px-3 py-2 text-xs text-fg"
+                  />
+                </div>
+              </div>
+
+              <div className="flex items-center justify-end pt-4 border-t border-line">
+                <Button
+                  size="sm"
+                  onClick={() => handleSaveSection('announcement')}
+                  disabled={savingKey === 'announcement'}
+                  className="gap-1.5 bg-acc text-acc-fg hover:opacity-90"
+                >
+                  {savingKey === 'announcement' ? <RefreshCw className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />}
+                  Lưu thông báo toàn sàn
                 </Button>
               </div>
             </div>

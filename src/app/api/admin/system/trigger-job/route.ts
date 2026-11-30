@@ -8,6 +8,7 @@ import { runOverageJobs } from '@/lib/billing/overage'
 import { runUsageAlerts } from '@/lib/billing/usage-alerts'
 import { sendDueEmails } from '@/lib/email/outbox'
 import { evaluateAlerts } from '@/lib/ops/alerts'
+import { purgeExpiredGuestIdDocuments } from '@/lib/security/guest-identity-crypto'
 import { z } from 'zod'
 
 export const dynamic = 'force-dynamic'
@@ -20,6 +21,7 @@ const JobSchema = z.object({
     'ops-alerts',
     'payos-reconcile',
     'purge-deleted',
+    'purge-guest-id',
     'abandoned-cart',
     'post-stay-survey',
   ]),
@@ -55,6 +57,10 @@ export async function POST(request: NextRequest) {
       result = await recordJobRun('email-outbox', () => sendDueEmails())
     } else if (job === 'ops-alerts') {
       result = await recordJobRun('ops-alerts', async () => evaluateAlerts())
+    } else if (job === 'purge-guest-id') {
+      result = await recordJobRun('purge-guest-id', async () => ({
+        purged: await purgeExpiredGuestIdDocuments(),
+      }))
     } else {
       // Generic recorded run
       result = await recordJobRun(job, async () => ({

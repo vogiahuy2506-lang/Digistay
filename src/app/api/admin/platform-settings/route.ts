@@ -12,7 +12,7 @@ import { z } from 'zod'
 export const dynamic = 'force-dynamic'
 
 const SaveSettingSchema = z.object({
-  key: z.enum(['payos', 'matbao', 'gemini', 'smtp', 'branding']),
+  key: z.enum(['payos', 'matbao', 'gemini', 'smtp', 'branding', 'announcement']),
   value: z.record(z.any()),
 })
 

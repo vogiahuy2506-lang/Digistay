@@ -536,6 +536,7 @@
   "Subdomain phải có ít nhất 3 ký tự": "Subdomain must be at least 3 characters",
   "Subdomain đã được sử dụng, vui lòng chọn tên khác": "This subdomain is already taken, please choose another one",
   "Số CCCD gồm 12 chữ số (CMND cũ: 9 chữ số)": "The citizen ID has 12 digits (old ID cards: 9)",
+  "Số credit phải >= 1": "Credits must be at least 1",
   "Số người lớn tối đa phải ít nhất là 1": "Max adults must be at least 1",
   "Số phòng chưa đúng (ví dụ: 101-110, 201, 202; tối đa 200 phòng mỗi lần)": "Room numbers not understood (e.g. 101-110, 201, 202; at most 200 rooms at a time)",
   "Số phòng của hạng này tính theo danh sách phòng: thêm hoặc ngừng phòng trong tab Danh sách phòng": "This room type counts its rooms from the room list: add or stop rooms in the Room list tab",

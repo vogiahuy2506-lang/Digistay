@@ -102,16 +102,29 @@ export async function listCustomers({
         createdAt: true,
         owner: { select: { id: true, name: true, email: true, disabledAt: true } },
         subscription: true,
+        properties: {
+          select: {
+            dpaAcceptedAt: true,
+            taxCode: true,
+            websiteSettings: { select: { isPublished: true } },
+          },
+        },
       },
     }),
     prisma.workspace.count({ where }),
   ])
   const usages = await Promise.all(workspaces.map((w) => workspaceUsage(w.id, prisma, now)))
-  const rows = workspaces.map(({ subscription, ...w }, i) => ({
+  const rows = workspaces.map(({ subscription, properties, ...w }, i) => ({
     ...w,
     plan: planView(subscription, now),
     usage: usages[i],
     limits: limitsOf(subscription?.plan),
+    compliance: {
+      totalProperties: properties.length,
+      dpaCount: properties.filter((p) => Boolean(p.dpaAcceptedAt)).length,
+      taxCodeCount: properties.filter((p) => Boolean(p.taxCode && p.taxCode.trim())).length,
+      publishedCount: properties.filter((p) => Boolean(p.websiteSettings?.isPublished)).length,
+    },
   }))
   return { rows, total, page, size }
 }

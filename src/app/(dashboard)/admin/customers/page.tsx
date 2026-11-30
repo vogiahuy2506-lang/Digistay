@@ -32,6 +32,12 @@ interface CustomerRow {
   plan: PlanView | null
   usage: Usage
   limits: Usage
+  compliance?: {
+    totalProperties: number
+    dpaCount: number
+    taxCodeCount: number
+    publishedCount: number
+  }
 }
 interface CustomersData {
   rows: CustomerRow[]
@@ -354,7 +360,22 @@ export default function CustomersPage() {
                           </Link>
                         </div>
                         <p className="text-xs text-muted">{row.owner.email}</p>
-                        {row.owner.disabledAt && <Pill tone="bad">{t('customers.ownerLocked')}</Pill>}
+                        <div className="mt-1 flex flex-wrap items-center gap-1">
+                          {row.owner.disabledAt && <Pill tone="bad">{t('customers.ownerLocked')}</Pill>}
+                          {row.compliance && row.compliance.totalProperties > 0 && (
+                            <>
+                              <Pill tone={row.compliance.dpaCount === row.compliance.totalProperties ? 'ok' : 'warn'}>
+                                DPA {row.compliance.dpaCount}/{row.compliance.totalProperties}
+                              </Pill>
+                              <Pill tone={row.compliance.taxCodeCount > 0 ? 'ok' : 'muted'}>
+                                MST {row.compliance.taxCodeCount}/{row.compliance.totalProperties}
+                              </Pill>
+                              {row.compliance.publishedCount > 0 && (
+                                <Pill tone="ok">Web {row.compliance.publishedCount}</Pill>
+                              )}
+                            </>
+                          )}
+                        </div>
                       </td>
                       <td className="py-3 pr-3 text-fg">{row.plan ? planName(row.plan) : '—'}</td>
                       <td className="py-3 pr-3">
@@ -383,6 +404,19 @@ export default function CustomersPage() {
                         {row.plan ? `${planName(row.plan)} · ${t('customers.endsOn', { date: labels.date(row.plan.periodEnd) })}` : t('customers.noPlan')}
                       </span>
                       <UsageLine usage={row.usage} limits={row.limits} />
+                      {row.compliance && row.compliance.totalProperties > 0 && (
+                        <span className="flex flex-wrap gap-1 pt-0.5">
+                          <Pill tone={row.compliance.dpaCount === row.compliance.totalProperties ? 'ok' : 'warn'}>
+                            DPA {row.compliance.dpaCount}/{row.compliance.totalProperties}
+                          </Pill>
+                          <Pill tone={row.compliance.taxCodeCount > 0 ? 'ok' : 'muted'}>
+                            MST {row.compliance.taxCodeCount}/{row.compliance.totalProperties}
+                          </Pill>
+                          {row.compliance.publishedCount > 0 && (
+                            <Pill tone="ok">Web {row.compliance.publishedCount}</Pill>
+                          )}
+                        </span>
+                      )}
                     </Link>
                   </li>
                 ))}

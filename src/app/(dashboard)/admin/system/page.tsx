@@ -91,6 +91,10 @@ const JOB_DESCRIPTIONS: Record<string, { title: string; desc: string }> = {
     title: 'Dọn dẹp Dữ liệu Thùng rác',
     desc: 'Xóa vĩnh viễn dữ liệu soft-delete đã lưu quá 30 ngày',
   },
+  'purge-guest-id': {
+    title: 'Dọn dẹp CCCD khách lưu trú',
+    desc: 'Xóa vĩnh viễn ảnh/dữ liệu CCCD khách đã hết hạn lưu giữ theo Nghị định 13',
+  },
   backup: {
     title: 'Sao lưu Cơ sở Dữ liệu',
     desc: 'Sao lưu tự động PostgreSQL lên storage an toàn',

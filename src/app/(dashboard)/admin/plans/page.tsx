@@ -141,6 +141,21 @@ export default function AdminPlansPage() {
     setModalOpen(true)
   }
 
+  // Duplicate existing plan into a new custom/private plan
+  const handleDuplicatePlan = (plan: FullPlatformPlan) => {
+    setIsCreating(true)
+    setFormData({
+      ...plan,
+      id: `${plan.id}-vip`,
+      name: `${plan.name} (VIP)`,
+      isPublic: false,
+      isFeatured: false,
+      displayOrder: plans.length + 1,
+    })
+    setActiveModalTab('general')
+    setModalOpen(true)
+  }
+
   // Save (Create or Update)
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -556,6 +571,17 @@ export default function AdminPlansPage() {
                 </Button>
 
                 <div className="flex items-center gap-1.5">
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => handleDuplicatePlan(plan)}
+                    className="gap-1 text-xs text-muted hover:text-fg px-2"
+                    title="Nhân bản thành gói VIP riêng"
+                  >
+                    <Layers className="h-3.5 w-3.5" />
+                    <span className="hidden sm:inline">Nhân bản</span>
+                  </Button>
+
                   <Button
                     size="sm"
                     variant="ghost"

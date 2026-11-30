@@ -16,8 +16,10 @@
     "nav": {
       "overview": "Overview",
       "customers": "Customers",
+      "users": "Users & Plan Assign",
       "orders": "Plan orders",
       "plans": "Plans & Custom Plans",
+      "aiUsage": "AI Credit Monitor",
       "vouchers": "Vouchers",
       "einvoices": "E-Invoices",
       "activity": "Audit log",

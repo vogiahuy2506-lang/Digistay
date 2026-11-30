@@ -45,12 +45,22 @@ export interface BrandingSettings {
   websiteUrl: string
 }
 
+export interface AnnouncementSettings {
+  enabled: boolean
+  title: string
+  message: string
+  tone: 'info' | 'warn' | 'danger'
+  linkLabel?: string
+  linkHref?: string
+}
+
 export interface AllPlatformSettings {
   payos: PayosSettings
   matbao: MatbaoSettings
   gemini: GeminiSettings
   smtp: SmtpSettings
   branding: BrandingSettings
+  announcement: AnnouncementSettings
 }
 
 export const MASKED_SECRET = '••••••••'
@@ -113,7 +123,21 @@ export async function getAllPlatformSettings(): Promise<AllPlatformSettings> {
     websiteUrl: brandingDb.websiteUrl || 'https://digistay.vn',
   }
 
-  return { payos, matbao, gemini, smtp, branding }
+  // 6. Announcement
+  const announcementDb = map.get('announcement') || {}
+  const announcement: AnnouncementSettings = {
+    enabled: Boolean(announcementDb.enabled),
+    title: typeof announcementDb.title === 'string' ? announcementDb.title : '',
+    message: typeof announcementDb.message === 'string' ? announcementDb.message : '',
+    tone:
+      announcementDb.tone === 'warn' || announcementDb.tone === 'danger'
+        ? announcementDb.tone
+        : 'info',
+    linkLabel: typeof announcementDb.linkLabel === 'string' ? announcementDb.linkLabel : '',
+    linkHref: typeof announcementDb.linkHref === 'string' ? announcementDb.linkHref : '',
+  }
+
+  return { payos, matbao, gemini, smtp, branding, announcement }
 }
 
 /**
