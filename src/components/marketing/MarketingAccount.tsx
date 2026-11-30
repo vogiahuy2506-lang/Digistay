@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { signOut } from 'next-auth/react'
 import { LayoutGrid, LogOut, UserRound } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { AccountProfileModal } from '@/components/layout/account-profile-modal'
 
 export interface MarketingAccountLabels {
   /** the button's name, e.g. "Tài khoản a@b.vn" */
@@ -62,6 +63,7 @@ export async function signOutToHome() {
  */
 export function MarketingAccount({ email, labels }: { email: string; labels: MarketingAccountLabels }) {
   const [open, setOpen] = React.useState(false)
+  const [profileOpen, setProfileOpen] = React.useState(false)
   const rootRef = React.useRef<HTMLDivElement>(null)
   const buttonRef = React.useRef<HTMLButtonElement>(null)
   const id = React.useId()
@@ -145,10 +147,18 @@ export function MarketingAccount({ email, labels }: { email: string; labels: Mar
             <LayoutGrid className="h-4 w-4 text-muted pointer-events-none" aria-hidden />
             {labels.dashboard}
           </Link>
-          <Link role="menuitem" href="/profile" className={item} onClick={() => setOpen(false)}>
+          <button
+            role="menuitem"
+            type="button"
+            className={cn(item, 'cursor-pointer')}
+            onClick={() => {
+              setOpen(false)
+              setProfileOpen(true)
+            }}
+          >
             <UserRound className="h-4 w-4 text-muted pointer-events-none" aria-hidden />
             {labels.profile}
-          </Link>
+          </button>
           <div className="my-1.5 border-t border-line" role="separator" />
           <button
             role="menuitem"
@@ -164,6 +174,7 @@ export function MarketingAccount({ email, labels }: { email: string; labels: Mar
           </button>
         </div>
       )}
+      <AccountProfileModal isOpen={profileOpen} onClose={() => setProfileOpen(false)} />
     </div>
   )
 }

@@ -33,6 +33,7 @@ import { signOut, useSession } from 'next-auth/react'
 import { Logo } from '@/components/marketing/Logo'
 import { cn } from '@/lib/utils'
 import { useTheme } from '@/components/layout/theme-root'
+import { AccountProfileModal } from '@/components/layout/account-profile-modal'
 import { useLanguageSwitch } from '@/components/layout/language-switch'
 import { Modal, ModalBody, ModalHeader, Input } from '@/components/ui'
 
@@ -96,6 +97,7 @@ export function AdminFrame({ children }: { children: React.ReactNode }) {
   const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false)
   const [isSearchOpen, setIsSearchOpen] = React.useState(false)
   const [searchQuery, setSearchQuery] = React.useState('')
+  const [profileOpen, setProfileOpen] = React.useState(false)
 
   const handleSignOut = () => {
     signOut({ callbackUrl: '/login' })
@@ -302,13 +304,14 @@ export function AdminFrame({ children }: { children: React.ReactNode }) {
                 <Building2 className="h-4 w-4" />
               </Link>
 
-              <Link
-                href="/profile"
+              <button
+                type="button"
+                onClick={() => setProfileOpen(true)}
                 className="flex h-8 w-8 items-center justify-center rounded-lg border border-line text-muted transition-colors hover:bg-fg/5 hover:text-fg"
                 title={t('profile')}
               >
                 <User className="h-4 w-4" />
-              </Link>
+              </button>
 
               <button
                 type="button"
@@ -365,8 +368,9 @@ export function AdminFrame({ children }: { children: React.ReactNode }) {
 
               {/* User Profile Card & Actions */}
               <div className="space-y-1.5 pt-1">
-                <Link
-                  href="/profile"
+                <button
+                  type="button"
+                  onClick={() => setProfileOpen(true)}
                   className="flex items-center gap-2.5 w-full p-2 rounded-lg border border-line bg-fg/[0.02] hover:bg-fg/5 text-xs text-muted hover:text-fg transition-colors group"
                   title={t('profile')}
                 >
@@ -381,7 +385,7 @@ export function AdminFrame({ children }: { children: React.ReactNode }) {
                       {session?.user?.email || 'Quản trị viên Cấp cao'}
                     </span>
                   </div>
-                </Link>
+                </button>
 
                 <div className="flex items-center gap-1.5">
                   <Link
@@ -544,13 +548,17 @@ export function AdminFrame({ children }: { children: React.ReactNode }) {
             </div>
 
             <div className="pt-3 border-t border-line space-y-1.5">
-              <Link
-                href="/profile"
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false)
+                  setProfileOpen(true)
+                }}
                 className="flex items-center gap-2 w-full p-2 rounded-lg border border-line bg-fg/[0.02] text-xs text-muted hover:text-fg"
               >
                 <User className="h-4 w-4" />
                 <span>{t('profile') || 'Hồ sơ cá nhân'}</span>
-              </Link>
+              </button>
               <Link
                 href="/workspaces"
                 className="flex items-center gap-2 w-full p-2 rounded-lg border border-line bg-fg/[0.02] text-xs text-muted hover:text-fg"
@@ -630,6 +638,7 @@ export function AdminFrame({ children }: { children: React.ReactNode }) {
           </div>
         </ModalBody>
       </Modal>
+      <AccountProfileModal isOpen={profileOpen} onClose={() => setProfileOpen(false)} />
     </div>
   )
 }
