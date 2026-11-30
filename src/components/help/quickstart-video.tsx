@@ -27,14 +27,31 @@ function formatVideoTime(sec: number): string {
   return `${String(m).padStart(2, '0')}:${String(rem).padStart(2, '0')}`
 }
 
-export function QuickstartVideo() {
+export function QuickstartVideo({
+  initialChapter,
+  autoPlay = false,
+}: {
+  initialChapter?: number
+  autoPlay?: boolean
+} = {}) {
   const t = useTranslations('dash.help.video')
   const locale = useLocale()
   const { videoMeta, videoChapters, stepScreenshots } = React.useMemo(() => getHelpDocs(locale), [locale])
   const totalDurationSec = videoChapters.length * STEP_DURATION_SEC
+  const safeInitialIdx =
+    initialChapter && initialChapter >= 1 && initialChapter <= videoChapters.length
+      ? initialChapter - 1
+      : 0
 
-  const [isPlaying, setIsPlaying] = React.useState(false)
-  const [elapsedSec, setElapsedSec] = React.useState(0)
+  const [isPlaying, setIsPlaying] = React.useState(autoPlay)
+  const [elapsedSec, setElapsedSec] = React.useState(safeInitialIdx * STEP_DURATION_SEC)
+
+  React.useEffect(() => {
+    if (initialChapter && initialChapter >= 1 && initialChapter <= videoChapters.length) {
+      setElapsedSec((initialChapter - 1) * STEP_DURATION_SEC)
+      if (autoPlay) setIsPlaying(true)
+    }
+  }, [initialChapter, autoPlay, videoChapters.length])
   const [playbackRate, setPlaybackRate] = React.useState<1 | 1.5 | 2>(1)
   const [showCaptions, setShowCaptions] = React.useState(true)
   const [isExpanded, setIsExpanded] = React.useState(false)

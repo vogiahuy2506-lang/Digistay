@@ -16,6 +16,7 @@ import { useDashLabels } from '@/lib/i18n/dash'
 import { EditPropertyModal } from './edit-property-modal'
 import { DeletePropertyZone } from '@/components/deletion/delete-property-zone'
 import { TodayOverview } from '@/components/property/today-overview'
+import { OnboardingChecklistCard } from '@/components/properties/onboarding-checklist-card'
 import { apiError } from '@/lib/i18n/api-errors'
 import { PhotoUploadButton } from '@/components/ui/photo-upload'
 import { resizedImage } from '@/lib/media/image-url'
@@ -54,6 +55,7 @@ interface Property {
   checkOutTime?: string | null
   businessName?: string | null
   taxCode?: string | null
+  businessLicense?: string | null
   subdomain: string
   description: string | null
   translations?: { en?: { description?: string } } | null
@@ -64,6 +66,12 @@ interface Property {
   amenities: { amenity: Amenity }[]
   pricing: PricingConfig[]
   policy: Policy | null
+  bankAccounts?: { id: string }[]
+  payos?: { propertyId: string } | null
+  sepay?: { propertyId: string } | null
+  momo?: { propertyId: string } | null
+  vnpay?: { propertyId: string } | null
+  _count?: { bookings: number }
 }
 
 interface RoomType {
@@ -326,58 +334,12 @@ export default function PropertyDetailPage() {
       </div>
       <EditPropertyModal property={property} isOpen={showEditModal} onClose={() => setShowEditModal(false)} onSaved={fetchProperty} />
 
-      {/* Onboarding / incomplete setup banner */}
-      {(incompleteRooms.length > 0 ||
-        !property.roomTypes?.length ||
-        !property.images?.length ||
-        !property.phone ||
-        !property.description ||
-        !property.websiteSettings?.isPublished) && (
-        <div className="mb-6 p-4 rounded-xl border border-amber-500/30 bg-amber-500/10 text-amber-900 dark:text-amber-200">
-          <div className="flex items-start gap-3">
-            <span className="text-xl shrink-0" aria-hidden="true">⚠️</span>
-            <div className="flex-1 min-w-0">
-              <h3 className="font-semibold text-sm">
-                {incompleteRooms.length > 0
-                  ? 'Cảnh báo hạng phòng chưa hoàn tất cấu hình:'
-                  : 'Cơ sở của bạn chưa hoàn tất thông tin để nhận đặt phòng trực tuyến:'}
-              </h3>
-              {incompleteRooms.length > 0 ? (
-                <ul className="mt-1.5 space-y-1 text-xs">
-                  {incompleteRooms.map((r) => (
-                    <li key={r.id}>
-                      • <strong>{r.name}</strong>: {r.issues.join(', ')}. Khách vào website sẽ không thể đặt trực tuyến loại phòng này.
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="mt-1 text-xs">
-                  Hãy hoàn thiện ảnh cơ sở, mô tả, hạng phòng/giá phòng và xuất bản website để bắt đầu đón khách.
-                </p>
-              )}
-              <div className="mt-3 flex flex-wrap items-center gap-2">
-                {incompleteRooms.length > 0 && (
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    className="text-xs bg-panel hover:bg-amber-500/20"
-                    onClick={() => router.push(routes.propertyRooms(slug, propertyId))}
-                  >
-                    Cập nhật cấu hình hạng phòng ngay &gt;
-                  </Button>
-                )}
-                <Button
-                  size="sm"
-                  className="text-xs"
-                  onClick={() => router.push(`/workspace/${slug}/help`)}
-                >
-                  Xem hướng dẫn 5 bước
-                </Button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+      {/* 7-Step Onboarding Checklist ("Việc cần làm để nhận đơn đầu tiên") */}
+      <OnboardingChecklistCard
+        slug={slug}
+        propertyId={propertyId}
+        property={property}
+      />
 
       {/* Today at the hotel first (the figures the calendar page had), then the property. */}
       <TodayOverview slug={slug} propertyId={propertyId} />

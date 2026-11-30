@@ -73,6 +73,18 @@ export async function GET(
         pricing: {
           where: { isActive: true },
         },
+        bankAccounts: {
+          where: { isActive: true },
+          select: { id: true },
+          take: 1,
+        },
+        payos: { select: { propertyId: true } },
+        sepay: { select: { propertyId: true } },
+        momo: { select: { propertyId: true } },
+        vnpay: { select: { propertyId: true } },
+        _count: {
+          select: { bookings: true },
+        },
       },
     })
 

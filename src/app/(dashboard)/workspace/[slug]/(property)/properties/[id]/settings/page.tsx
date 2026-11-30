@@ -1,7 +1,7 @@
 'use client'
 
 import * as React from 'react'
-import { useParams, useRouter } from 'next/navigation'
+import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import Image from 'next/image'
 import { Header, PageContainer } from '@/components/layout'
 import {
@@ -81,12 +81,21 @@ function FieldInfo({ hint }: { hint: string }) {
 export default function PropertySettingsPage() {
   const params = useParams<{ slug: string; id: string }>()
   const router = useRouter()
+  const searchParams = useSearchParams()
   const slug = params.slug
   const propertyId = params.id
+  const initialTab = searchParams.get('tab')
+  const validTab =
+    initialTab === 'contact' ||
+    initialTab === 'address' ||
+    initialTab === 'operations' ||
+    initialTab === 'legal'
+      ? initialTab
+      : 'branding'
 
   const [isLoading, setIsLoading] = React.useState(true)
   const [isSaving, setIsSaving] = React.useState(false)
-  const [activeTab, setActiveTab] = React.useState<'branding' | 'contact' | 'address' | 'operations' | 'legal'>('branding')
+  const [activeTab, setActiveTab] = React.useState<'branding' | 'contact' | 'address' | 'operations' | 'legal'>(validTab)
   const [property, setProperty] = React.useState<any>(null)
 
   const [form, setForm] = React.useState({
