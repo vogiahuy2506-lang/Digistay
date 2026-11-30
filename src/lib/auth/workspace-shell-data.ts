@@ -8,6 +8,7 @@ import type { WorkspaceRole } from '@/components/layout/nav'
 import { workspacePlan } from '@/lib/billing/subscription'
 import { welcomesTrial, type SubscriptionStateName } from '@/lib/billing/period'
 import { overageBanner, type OverageBanner } from '@/lib/billing/overage'
+import { parseSidebarMode, type SidebarModePref } from '@/lib/sidebar-mode'
 
 export interface WorkspaceShellData {
   workspace: {
@@ -22,6 +23,8 @@ export interface WorkspaceShellData {
     permissions: Permission[]
     /** The properties they may work on; null: every one. */
     propertyIds: string[] | null
+    /** Small Hotel Mode & per-module visibility preference. */
+    sidebarMode: SidebarModePref
   }
   workspaces: { id: string; name: string; slug: string; role: WorkspaceRole }[]
   userName?: string
@@ -57,7 +60,7 @@ export async function loadWorkspaceShell(slug: string): Promise<WorkspaceShellDa
 
   const workspace = await prisma.workspace.findUnique({
     where: { slug },
-    select: { id: true, name: true, slug: true },
+    select: { id: true, name: true, slug: true, settings: true },
   })
   // Not a member, locked out, or no such workspace: the list of workspaces
   // is where they belong (and says why when they are locked).
@@ -106,6 +109,7 @@ export async function loadWorkspaceShell(slug: string): Promise<WorkspaceShellDa
       customPermissions: access.customPermissions,
       permissions: [...access.permissions],
       propertyIds: access.propertyIds && [...access.propertyIds],
+      sidebarMode: parseSidebarMode(workspace.settings),
     },
     workspaces: userWorkspaces.map((w) => ({
       id: w.id,

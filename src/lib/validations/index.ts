@@ -83,6 +83,8 @@ export const updateWorkspaceSchema = z.object({
   timezone: z.string().max(50).optional(),
   /** Email the owner on every new booking (settings.notifications.newBookingEmail; on unless false). */
   newBookingEmail: z.boolean().optional(),
+  smallHotelMode: z.boolean().optional(),
+  enabledModules: z.array(z.string()).optional(),
 })
 
 // Invitation validations: src/lib/members/grant.ts (inviteMemberSchema)

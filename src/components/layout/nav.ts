@@ -55,12 +55,16 @@ export interface NavItem {
 export function primaryNav(slug: string, propertyId?: string): NavItem[] {
   if (!propertyId) {
     // The workspace home lists the properties, so there is no second
-    // "Cơ sở" entry to walk to.
-    return [{ key: 'properties', href: routes.workspace(slug), can: null, group: 'main' }]
+    // "Cơ sở" entry to walk to. Put Help at the very top so new owners see it immediately.
+    return [
+      { key: 'help', href: routes.help(slug), can: null, group: 'main' },
+      { key: 'properties', href: routes.workspace(slug), can: null, group: 'main' },
+    ]
   }
   const id = propertyId
-  // Grouped logically: Front desk/daily ops, Rooms & services, Sales & marketing, Finance, Hotel settings.
+  // Grouped logically: Help & Overview first, then Front desk/daily ops, Rooms & services, Sales & marketing, Finance, Hotel settings.
   return [
+    { key: 'help', href: routes.help(slug), can: null, group: 'main' },
     { key: 'overview', href: routes.property(slug, id), can: null, group: 'main' },
     // One entry for the bookings and their calendar: the pages switch between the list,
     // the month and the room plan (src/components/bookings/bookings-views.tsx).
@@ -106,7 +110,6 @@ export function workspaceNav(slug: string): NavItem[] {
     { key: 'members', href: routes.members(slug), can: ['members_manage'], group: 'workspace' },
     { key: 'billing', href: routes.billing(slug), can: ['billing_manage'], group: 'workspace' },
     { key: 'settings', href: routes.settings(slug), can: ['workspace_settings'], group: 'workspace' },
-    { key: 'help', href: routes.help(slug), can: null, group: 'workspace' },
   ]
 }
 

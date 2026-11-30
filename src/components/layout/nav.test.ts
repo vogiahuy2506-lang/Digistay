@@ -41,8 +41,8 @@ describe('dashboard menu', () => {
   })
 
   it('shows the workspace menu outside a property', () => {
-    // The workspace home lists the properties, so "Cơ sở" is that one page.
-    expect(primaryNav('demo').map((i) => i.key)).toEqual(['properties'])
+    // Help sits at the top, followed by "Cơ sở" on the workspace home.
+    expect(primaryNav('demo').map((i) => i.key)).toEqual(['help', 'properties'])
   })
 
   it("shows each role's preset its entries: bank accounts, plan and settings to admins only", () => {
@@ -52,8 +52,8 @@ describe('dashboard menu', () => {
     expect(forRole('MANAGER')).not.toContain('settings')
     expect(forRole('MANAGER')).toEqual(expect.arrayContaining(['members', 'cashbook', 'reports']))
     expect(forRole('ADMIN')).toEqual(expect.arrayContaining(['bankAccounts', 'billing', 'settings']))
-    expect(forRole('RECEPTIONIST')).toEqual(['overview', 'bookings', 'customers', 'rooms', 'payments', 'cashbook', 'help'])
-    expect(forRole('USER')).toEqual(['overview', 'bookings', 'rooms', 'help'])
+    expect(forRole('RECEPTIONIST')).toEqual(['help', 'overview', 'bookings', 'customers', 'rooms', 'payments', 'cashbook'])
+    expect(forRole('USER')).toEqual(['help', 'overview', 'bookings', 'rooms'])
   })
 
   it('lights up "Cơ sở" on the workspace home', () => {

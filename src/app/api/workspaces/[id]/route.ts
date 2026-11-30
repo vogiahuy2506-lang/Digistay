@@ -127,13 +127,15 @@ export async function PATCH(
       )
     }
 
-    const { name, description, domain, logo, businessType, currency, timezone, newBookingEmail } = validation.data
+    const { name, description, domain, logo, businessType, currency, timezone, newBookingEmail, smallHotelMode, enabledModules } = validation.data
 
     // Business type, currency and timezone live in the settings JSON (as POST
     // /api/workspaces stores them); the other keys there are kept.
     const settingsChange: Record<string, Prisma.InputJsonValue> = Object.fromEntries(
       Object.entries({ businessType, currency, timezone }).filter(([, value]) => value)
     ) as Record<string, string>
+    if (smallHotelMode !== undefined) settingsChange.smallHotelMode = smallHotelMode
+    if (enabledModules !== undefined) settingsChange.enabledModules = enabledModules
     let settings: Prisma.InputJsonObject | undefined
     if (Object.keys(settingsChange).length > 0 || newBookingEmail !== undefined) {
       const current = await prisma.workspace.findUnique({ where: { id }, select: { settings: true } })

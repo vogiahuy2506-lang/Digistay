@@ -56,6 +56,7 @@ import {
   type SidebarPref,
 } from '@/lib/sidebar'
 import { Dropdown, DropdownItem, DropdownDivider } from '@/components/ui'
+import { isNavItemVisible, type SidebarModePref } from '@/lib/sidebar-mode'
 import { useDialogBehavior } from '@/components/ui/dialog-behavior'
 import { AccountMenu } from './account-menu'
 import { NotificationBell } from './notification-bell'
@@ -98,6 +99,7 @@ interface WorkspaceShellProps {
     name: string
     slug: string
     role: WorkspaceRole
+    sidebarMode?: SidebarModePref
   }
   workspaces: { id: string; name: string; slug: string; role: WorkspaceRole }[]
   userName?: string
@@ -423,7 +425,9 @@ function useSidebarNav({ workspace, pathname, property, propertyId }: SidebarPro
 
   const access = useWorkspaceAccess()
   // The menu of the property shown: a member limited to some properties sees its entries there only.
-  const allowed = (item: NavItem) => !item.can || item.can.some((p) => accessCan(access, p, propertyId))
+  const allowed = (item: NavItem) =>
+    (!item.can || item.can.some((p) => accessCan(access, p, propertyId))) &&
+    isNavItemVisible(item.key, workspace.sidebarMode)
   const main = primaryNav(slug, propertyId).filter(allowed)
   const bottom = workspaceNav(slug).filter(allowed)
   const current = activeHref(pathname, [...main, ...bottom])

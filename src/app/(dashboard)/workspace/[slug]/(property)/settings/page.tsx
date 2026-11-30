@@ -17,6 +17,12 @@ import { uploadPhoto } from '@/lib/media/upload-client'
 import { useUploadProblemText } from '@/components/ui/photo-upload'
 import { apiError } from '@/lib/i18n/api-errors'
 import { BUSINESS_TYPES, CURRENCIES, TIMEZONES, type BusinessType, workspaceSettingsOf } from '@/app/(dashboard)/workspaces/options'
+import {
+  ADVANCED_MODULE_META,
+  parseSidebarMode,
+  type AdvancedModuleKey,
+  type SidebarModePref,
+} from '@/lib/sidebar-mode'
 import { DeleteWorkspaceZone } from '@/components/deletion/delete-workspace-dialog'
 import { NoAccess } from '@/components/payment/no-access'
 import { useCan } from '@/components/layout/workspace-context'
@@ -66,6 +72,11 @@ export default function WorkspaceSettingsPage() {
   const [error, setError] = React.useState('')
   const [success, setSuccess] = React.useState('')
   const [activeTab, setActiveTab] = React.useState('general')
+  const [sidebarMode, setSidebarMode] = React.useState<SidebarModePref>({
+    smallHotelMode: true,
+    enabledModules: [],
+  })
+  const [savingSidebarMode, setSavingSidebarMode] = React.useState(false)
 
   const [formData, setFormData] = React.useState({
     name: '',
@@ -106,6 +117,48 @@ export default function WorkspaceSettingsPage() {
     }
   }
 
+  const updateSidebarModePref = async (next: SidebarModePref) => {
+    if (!workspace?.id) return
+    setSavingSidebarMode(true)
+    setError('')
+    setSuccess('')
+    setSidebarMode(next)
+    try {
+      const res = await fetch(`/api/workspaces/${workspace.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          smallHotelMode: next.smallHotelMode,
+          enabledModules: next.enabledModules,
+        }),
+      })
+      const data = await res.json().catch(() => null)
+      if (!res.ok || !data?.success) {
+        setError(apiError(data?.error) || t('settings.saveFailed'))
+        return
+      }
+      setSuccess(
+        next.smallHotelMode
+          ? 'Đã cập nhật Chế độ Khách sạn nhỏ cho thanh bên.'
+          : 'Đã tắt Chế độ Khách sạn nhỏ (hiện đầy đủ các mục).'
+      )
+      router.refresh()
+    } finally {
+      setSavingSidebarMode(false)
+    }
+  }
+
+  const toggleModule = (key: AdvancedModuleKey) => {
+    const exists = sidebarMode.enabledModules.includes(key)
+    const nextModules = exists
+      ? sidebarMode.enabledModules.filter((k) => k !== key)
+      : [...sidebarMode.enabledModules, key]
+    void updateSidebarModePref({
+      ...sidebarMode,
+      enabledModules: nextModules,
+    })
+  }
+
   const fetchSettings = async () => {
     if (!workspace?.id) return
     setIsLoading(true)
@@ -121,6 +174,7 @@ export default function WorkspaceSettingsPage() {
           logo: ws.logo || null,
           ...workspaceSettingsOf(ws.settings),
         })
+        setSidebarMode(parseSidebarMode(ws.settings))
       }
     } catch (err) {
       console.error('Failed to fetch settings:', err)
@@ -345,6 +399,90 @@ export default function WorkspaceSettingsPage() {
           </Card>
 
           </div>
+
+          {/* Small Hotel Mode & Sidebar Modules */}
+          <Card>
+            <CardHeader>
+              <CardTitle>Chế độ Khách sạn nhỏ &amp; mục hiển thị trên thanh bên</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="flex items-start justify-between gap-4">
+                <div className="space-y-1">
+                  <p className="text-sm font-medium text-fg">Chế độ Khách sạn nhỏ (dưới 20 phòng)</p>
+                  <p className="text-xs text-muted">
+                    Ẩn bớt các mục nâng cao chưa cần ngay để thanh bên gọn nhẹ (~11 mục cốt lõi). Bạn có thể tắt chế độ này hoặc bật lại từng mục bên dưới bất kỳ lúc nào.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={sidebarMode.smallHotelMode}
+                  aria-label="Chế độ Khách sạn nhỏ"
+                  disabled={savingSidebarMode}
+                  onClick={() =>
+                    void updateSidebarModePref({
+                      ...sidebarMode,
+                      smallHotelMode: !sidebarMode.smallHotelMode,
+                    })
+                  }
+                  className={cn(
+                    'relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-acc disabled:opacity-50',
+                    sidebarMode.smallHotelMode ? 'bg-acc' : 'bg-fg/20'
+                  )}
+                >
+                  <span
+                    className={cn(
+                      'pointer-events-none inline-block h-5 w-5 rounded-full bg-white shadow-sm transition-transform',
+                      sidebarMode.smallHotelMode ? 'translate-x-5' : 'translate-x-0'
+                    )}
+                  />
+                </button>
+              </div>
+
+              {sidebarMode.smallHotelMode && (
+                <div className="pt-3 border-t border-line space-y-2.5">
+                  <p className="text-xs font-semibold text-muted uppercase tracking-wider">
+                    Bật thêm mục nâng cao khi cần
+                  </p>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                    {ADVANCED_MODULE_META.map((mod) => {
+                      const enabled = sidebarMode.enabledModules.includes(mod.key)
+                      return (
+                        <div
+                          key={mod.key}
+                          className="flex items-start justify-between gap-3 p-3 rounded-lg border border-line bg-raised/30"
+                        >
+                          <div className="min-w-0">
+                            <p className="text-xs font-semibold text-fg">{mod.label}</p>
+                            <p className="text-[11px] text-muted mt-0.5">{mod.hint}</p>
+                          </div>
+                          <button
+                            type="button"
+                            role="switch"
+                            aria-checked={enabled}
+                            aria-label={mod.label}
+                            disabled={savingSidebarMode}
+                            onClick={() => toggleModule(mod.key)}
+                            className={cn(
+                              'relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-acc disabled:opacity-50',
+                              enabled ? 'bg-acc' : 'bg-fg/20'
+                            )}
+                          >
+                            <span
+                              className={cn(
+                                'pointer-events-none inline-block h-4 w-4 rounded-full bg-white shadow-sm transition-transform',
+                                enabled ? 'translate-x-4' : 'translate-x-0'
+                              )}
+                            />
+                          </button>
+                        </div>
+                      )
+                    })}
+                  </div>
+                </div>
+              )}
+            </CardContent>
+          </Card>
 
           {/* Save Button */}
           <div className="flex justify-end">
