@@ -610,12 +610,16 @@ model Property {
   wifiPassword String?
 
   // Business & Legal
-  legalEntityType    String? @default("ENTERPRISE") // ENTERPRISE | HOUSEHOLD
-  businessName       String?
-  taxCode            String?
-  businessLicense    String?
-  securityCertNumber String?
-  invoiceAddress     String?
+  legalEntityType         String?   @default("ENTERPRISE") // ENTERPRISE | HOUSEHOLD
+  businessName            String?
+  taxCode                 String?
+  businessLicense         String?
+  securityCertNumber      String?
+  invoiceAddress          String?
+  dpaAcceptedAt           DateTime?
+  dpaAcceptedById         String?
+  dpaVersion              String?
+  idDocumentRetentionDays Int       @default(30)
 
   // Subdomain
   subdomain String  @unique
@@ -1115,8 +1119,9 @@ model Booking {
   guestNationality String?   @default("Việt Nam") // Quốc tịch
   guestBirthDate   DateTime? // Ngày sinh
   guestGender      String?   // "MALE" | "FEMALE" | "OTHER"
-  guestAddress     String?   // Nơi thường trú
-  stayGuests       Json?     // Khách cùng phòng: [{ name, idType, idNumber, nationality, birthDate, gender }]
+  guestAddress       String?   // Nơi thường trú
+  guestIdDocumentUrl String?   // Ảnh giấy tờ CCCD/Hộ chiếu (mã hóa AES-256-GCM)
+  stayGuests         Json?     // Khách cùng phòng: [{ name, idType, idNumber, nationality, birthDate, gender }]
 
   // Privacy consent evidence (Law 91/2025/QH15 & Decree 356/2025/ND-CP)
   privacyConsentAt     DateTime?

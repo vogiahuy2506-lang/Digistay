@@ -221,6 +221,9 @@ export async function POST(request: NextRequest) {
             ...locationColumns(resolvedPlace.location),
             slug: propSlug,
             subdomain: propSubdomain,
+            dpaAcceptedAt: new Date(),
+            dpaAcceptedById: session.user.id,
+            dpaVersion: '2026-11-30',
           },
         })
       }

@@ -992,5 +992,11 @@
   "Vui lòng dán đoạn giới thiệu tối thiểu 10 ký tự": "Please paste an introduction of at least 10 characters",
   "Không thể phân tích nội dung lúc này": "Unable to analyze the content right now",
   "Danh sách ảnh cần phân loại không hợp lệ": "Invalid image list to classify",
-  "Không thể phân loại ảnh lúc này": "Unable to classify images right now"
+  "Không thể phân loại ảnh lúc này": "Unable to classify images right now",
+  "Chỉ chủ cơ sở hoặc quản lý mới được xem số và ảnh CCCD/Hộ chiếu": "Only the property owner or manager can view ID/passport details",
+  "Chỉ chủ cơ sở hoặc quản lý mới được xóa dữ liệu cá nhân khách": "Only the property owner or manager can erase guest personal data",
+  "Khách đã xóa dữ liệu": "Erased guest",
+  "Đã xóa": "Erased",
+  "Đã xóa dữ liệu cá nhân của khách theo yêu cầu": "Guest personal data erased upon request",
+  "Không thể xóa dữ liệu khách hàng lúc này": "Unable to erase customer data right now"
 }

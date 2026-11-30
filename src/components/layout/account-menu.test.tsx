@@ -145,11 +145,11 @@ describe('AccountMenu', () => {
     expect(menu()).not.toBeNull()
   })
 
-  it('goes to the profile and signs out, closing the menu', () => {
+  it('opens the profile modal and signs out, closing the menu', () => {
     render()
     act(() => button().click())
     act(() => items()[0].click())
-    expect(router.push).toHaveBeenCalledWith('/profile')
+    expect(document.querySelector('[role="dialog"]')).not.toBeNull()
     expect(menu()).toBeNull()
 
     act(() => button().click())

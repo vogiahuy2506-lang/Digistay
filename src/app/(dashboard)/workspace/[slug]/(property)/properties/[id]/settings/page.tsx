@@ -140,6 +140,7 @@ export default function PropertySettingsPage() {
     businessLicense: '',
     securityCertNumber: '',
     invoiceAddress: '',
+    idDocumentRetentionDays: '30',
   })
 
   const loadProperty = React.useCallback(async () => {
@@ -198,6 +199,7 @@ export default function PropertySettingsPage() {
         businessLicense: p.businessLicense || '',
         securityCertNumber: p.securityCertNumber || '',
         invoiceAddress: p.invoiceAddress || '',
+        idDocumentRetentionDays: String(p.idDocumentRetentionDays ?? 30),
       })
     } catch {
       toast.error('Lỗi kết nối khi tải dữ liệu khách sạn')
@@ -269,6 +271,7 @@ export default function PropertySettingsPage() {
         businessLicense: form.businessLicense.trim() || null,
         securityCertNumber: form.securityCertNumber.trim() || null,
         invoiceAddress: form.invoiceAddress.trim() || null,
+        idDocumentRetentionDays: parseInt(form.idDocumentRetentionDays, 10) || 30,
 
         ...place,
       }
@@ -1105,6 +1108,19 @@ export default function PropertySettingsPage() {
                   value={form.invoiceAddress}
                   onChange={setField('invoiceAddress')}
                   maxLength={300}
+                />
+
+                <Select
+                  label="Thời hạn tự động xóa ảnh CCCD / Hộ chiếu sau trả phòng"
+                  options={[
+                    { value: '7', label: 'Sau 7 ngày kể từ ngày trả phòng' },
+                    { value: '30', label: 'Sau 30 ngày kể từ ngày trả phòng (Khuyến nghị)' },
+                    { value: '90', label: 'Sau 90 ngày kể từ ngày trả phòng' },
+                  ]}
+                  value={form.idDocumentRetentionDays}
+                  onChange={(e) =>
+                    setForm((prev) => ({ ...prev, idDocumentRetentionDays: e.target.value }))
+                  }
                 />
               </CardContent>
             </Card>

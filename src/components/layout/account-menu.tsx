@@ -9,6 +9,7 @@ import { cn } from '@/lib/utils'
 import { routes } from '@/lib/utils/routes'
 import { useTheme } from './theme-root'
 import { useLanguageSwitch } from './language-switch'
+import { AccountProfileModal } from './account-profile-modal'
 
 interface AccountMenuProps {
   name?: string
@@ -59,6 +60,7 @@ export function AccountMenu({ name, email, image, variant, detail, isSuperAdmin,
   const theme = useTheme()
   const language = useLanguageSwitch()
   const [open, setOpen] = React.useState(false)
+  const [profileOpen, setProfileOpen] = React.useState(false)
   // Which entry takes focus once the menu is drawn: the first, or the last (ArrowUp on the button).
   const [focusOnOpen, setFocusOnOpen] = React.useState<'first' | 'last'>('first')
   const rootRef = React.useRef<HTMLDivElement>(null)
@@ -91,7 +93,7 @@ export function AccountMenu({ name, email, image, variant, detail, isSuperAdmin,
       key: 'profile',
       label: t('profile'),
       icon: <UserRound className="w-4 h-4" aria-hidden="true" />,
-      onSelect: () => router.push(routes.profile()),
+      onSelect: () => setProfileOpen(true),
     },
     'controls',
     'divider',
@@ -317,6 +319,9 @@ export function AccountMenu({ name, email, image, variant, detail, isSuperAdmin,
             )
           })}
         </div>
+      )}
+      {profileOpen && (
+        <AccountProfileModal isOpen={profileOpen} onClose={() => setProfileOpen(false)} />
       )}
     </div>
   )

@@ -92,6 +92,7 @@ export async function POST(request: NextRequest) {
       approvedRooms,
       checkInTime,
       checkOutTime,
+      dpaAccepted,
       ...propertyData
     } = body
 
@@ -171,6 +172,11 @@ export async function POST(request: NextRequest) {
         ...rest,
         ...(validCheckIn && { checkInTime: validCheckIn }),
         ...(validCheckOut && { checkOutTime: validCheckOut }),
+        ...(dpaAccepted === true && {
+          dpaAcceptedAt: new Date(),
+          dpaAcceptedById: session.user.id,
+          dpaVersion: '2026-11-30',
+        }),
         ...locationColumns(place.location),
         name,
         slug,

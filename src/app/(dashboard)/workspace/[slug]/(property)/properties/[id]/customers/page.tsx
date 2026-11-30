@@ -223,6 +223,46 @@ export default function CustomersPage() {
     }
   }
 
+  const [erasingCustomer, setErasingCustomer] = React.useState(false)
+
+  const handleEraseCustomer = async () => {
+    if (!activeCustomerId) return
+    if (
+      !window.confirm(
+        'Xóa toàn bộ thông tin cá nhân (tên, SĐT, email, CCCD/Hộ chiếu, địa chỉ) của khách này theo yêu cầu? Số liệu doanh thu tổng hợp vẫn được giữ.'
+      )
+    ) {
+      return
+    }
+    setErasingCustomer(true)
+    try {
+      const res = await fetch(
+        `/api/properties/${propertyId}/customers/${activeCustomerId}/erase`,
+        { method: 'DELETE' }
+      )
+      const json = await res.json().catch(() => null)
+      if (!res.ok || !json?.success) {
+        toast.error(json?.error || 'Không thể xóa dữ liệu khách hàng')
+        return
+      }
+      toast.success('Đã xóa dữ liệu cá nhân khách hàng')
+      setCustomers((prev) =>
+        prev
+          ? prev.map((c) =>
+              c.id === activeCustomerId
+                ? { ...c, name: 'Khách đã xóa dữ liệu', phone: 'Đã xóa', email: '' }
+                : c
+            )
+          : null
+      )
+      setActiveCustomerId(null)
+    } catch {
+      toast.error(t('toasts.networkError'))
+    } finally {
+      setErasingCustomer(false)
+    }
+  }
+
   const handleAddTag = (tagToAdd: string) => {
     const trimmed = tagToAdd.trim()
     if (!trimmed || editTags.includes(trimmed)) return
@@ -878,15 +918,30 @@ export default function CustomersPage() {
               </div>
             ) : null}
 
-            <div className="flex justify-end gap-2 mt-6 pt-4 border-t border-line">
-              <Button variant="outline" onClick={() => setActiveCustomerId(null)}>
-                {t('detail.close')}
-              </Button>
+            <div className="flex flex-wrap items-center justify-between gap-2 mt-6 pt-4 border-t border-line">
+              {canEdit ? (
+                <Button
+                  type="button"
+                  variant="danger"
+                  size="sm"
+                  isLoading={erasingCustomer}
+                  onClick={handleEraseCustomer}
+                >
+                  Xóa dữ liệu cá nhân khách
+                </Button>
+              ) : (
+                <span />
+              )}
+              <div className="flex items-center gap-2">
+                <Button variant="outline" onClick={() => setActiveCustomerId(null)}>
+                  {t('detail.close')}
+                </Button>
               {canEdit && (
                 <Button onClick={handleSaveDetail} disabled={savingDetail}>
                   {savingDetail ? t('detail.saving') : t('detail.save')}
                 </Button>
               )}
+              </div>
             </div>
           </div>
         </Modal>

@@ -689,6 +689,7 @@ function WorkspaceFormModal({
   const propertyTypeOptions = React.useMemo(() => getPropertyTypeOptions(locale), [locale])
   const [uploadError, setUploadError] = React.useState('')
   const [logoUploading, setLogoUploading] = React.useState(false)
+  const [dpaAccepted, setDpaAccepted] = React.useState(false)
   const uploadProblem = useUploadProblemText()
 
   const canSubmitCreate =
@@ -696,7 +697,8 @@ function WorkspaceFormModal({
     Boolean(form.provinceCode) &&
     Boolean(form.wardCode) &&
     form.address.trim().length >= 5 &&
-    form.phone.trim().length >= 8
+    form.phone.trim().length >= 8 &&
+    dpaAccepted
 
   return (
     <Modal
@@ -779,6 +781,30 @@ function WorkspaceFormModal({
                 icon={<Phone className="w-3.5 h-3.5" />}
                 onChange={(e) => onFormChange({ ...form, phone: e.target.value })}
               />
+
+              <div className="p-3 rounded-xl border border-line bg-raised/30">
+                <label className="flex items-start gap-2.5 text-xs text-fg/85 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={dpaAccepted}
+                    onChange={(e) => setDpaAccepted(e.target.checked)}
+                    required
+                    className="mt-0.5 h-4 w-4 rounded border-line accent-acc"
+                  />
+                  <span className="leading-relaxed">
+                    Tôi đồng ý với{' '}
+                    <a
+                      href="/dpa"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-acc underline font-medium"
+                    >
+                      Thỏa thuận xử lý dữ liệu cá nhân (DPA)
+                    </a>{' '}
+                    theo Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15. <span className="text-err">*</span>
+                  </span>
+                </label>
+              </div>
             </div>
           ) : (
             <>

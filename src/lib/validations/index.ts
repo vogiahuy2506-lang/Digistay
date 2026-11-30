@@ -166,6 +166,7 @@ export const updatePropertySchema = z.object({
   businessLicense: z.string().max(100).optional().nullable().or(z.literal('')),
   securityCertNumber: z.string().max(100).optional().nullable().or(z.literal('')),
   invoiceAddress: z.string().max(300).optional().nullable().or(z.literal('')),
+  idDocumentRetentionDays: z.number().int().min(0).max(365).optional(),
 
   isActive: z.boolean().optional(),
 })

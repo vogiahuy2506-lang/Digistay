@@ -104,6 +104,7 @@ export function CreatePropertyForm({
   const [approvedRooms, setApprovedRooms] = React.useState<
     { name: string; maxOccupancy: number; weekdayPrice: number }[]
   >([])
+  const [dpaAccepted, setDpaAccepted] = React.useState(false)
 
   const handleRunAiAutofill = async () => {
     if (aiRawText.trim().length < 10) {
@@ -182,6 +183,7 @@ export function CreatePropertyForm({
           subdomain: finishSlugInput(formData.subdomain),
           approvedAmenitySlugs,
           approvedRooms,
+          dpaAccepted,
         }),
       })
       const data = await res.json()
@@ -504,6 +506,29 @@ export function CreatePropertyForm({
           rows={2}
         />
       </div>
+      <div className="p-3.5 rounded-xl border border-line bg-raised/30">
+        <label className="flex items-start gap-2.5 text-xs text-fg/85 cursor-pointer">
+          <input
+            type="checkbox"
+            checked={dpaAccepted}
+            onChange={(e) => setDpaAccepted(e.target.checked)}
+            required
+            className="mt-0.5 h-4 w-4 rounded border-line accent-acc"
+          />
+          <span className="leading-relaxed">
+            Tôi đồng ý với{' '}
+            <a
+              href="/dpa"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-acc underline font-medium"
+            >
+              Thỏa thuận xử lý dữ liệu cá nhân (DPA)
+            </a>{' '}
+            theo Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15 (cơ sở là Bên kiểm soát dữ liệu, DIGISO là Bên xử lý dữ liệu). <span className="text-err">*</span>
+          </span>
+        </label>
+      </div>
     </div>
   )
 
@@ -515,7 +540,7 @@ export function CreatePropertyForm({
           <Button type="button" variant="outline" onClick={onCancel}>
             {tc('actions.cancel')}
           </Button>
-          <Button type="submit" isLoading={isCreating} disabled={!formData.name.trim()}>
+          <Button type="submit" isLoading={isCreating} disabled={!formData.name.trim() || !dpaAccepted}>
             <Building2 className="w-4 h-4 mr-2" />
             {t('form.submit')}
           </Button>
