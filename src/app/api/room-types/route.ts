@@ -78,6 +78,21 @@ const createSchema = z.object({
   maxOccupancy: z.number().int().min(1).max(20).default(4),
   weekdayPrice: optionalNumber,
   weekendPrice: optionalNumber,
+  seasonalRates: z
+    .array(
+      z.object({
+        id: z.string().min(1),
+        name: z.string().trim().min(1).max(80),
+        startDate: z.string().regex(/^(?:\d{4}-)?\d{2}-\d{2}$/),
+        endDate: z.string().regex(/^(?:\d{4}-)?\d{2}-\d{2}$/),
+        price: z.number().min(0),
+      })
+    )
+    .max(20)
+    .optional(),
+  breakfastSurcharge: z.number().min(0).optional(),
+  longStayDiscountPercent: z.number().min(0).max(90).optional(),
+  longStayMinNights: z.number().int().min(2).max(30).optional(),
   amenityIds: z.array(z.string()).optional(),
 })
 
@@ -107,6 +122,10 @@ export async function POST(request: NextRequest) {
       maxOccupancy,
       weekdayPrice,
       weekendPrice,
+      seasonalRates,
+      breakfastSurcharge,
+      longStayDiscountPercent,
+      longStayMinNights,
       amenityIds,
     } = parsed.data
     if (hardCapacityProblem({ baseOccupancy, maxOccupancy, maxAdults, maxChildren })) {
@@ -183,6 +202,10 @@ export async function POST(request: NextRequest) {
             weekendPrice: weekendPrice || weekdayPrice || 0,
             extraAdultPrice: 0,
             extraChildPrice: 0,
+            ...(seasonalRates && { seasonalRates }),
+            ...(breakfastSurcharge !== undefined && { breakfastSurcharge }),
+            ...(longStayDiscountPercent !== undefined && { longStayDiscountPercent }),
+            ...(longStayMinNights !== undefined && { longStayMinNights }),
           },
         } : undefined,
         amenities: amenityIds?.length ? {

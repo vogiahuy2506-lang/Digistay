@@ -37,6 +37,7 @@ const guestBookingSchema = z.object({
   vatEmail: z.string().trim().email('Email nhận hoá đơn không hợp lệ').max(200).optional().or(z.literal('')),
   /** Discount code the guest typed (tasks 41-42): re-checked under a row lock, never trusted. */
   couponCode: z.string().trim().max(30).optional(),
+  ratePackage: z.enum(['ROOM_ONLY', 'WITH_BREAKFAST']).optional(),
   /** The page's language: the guest's emails follow it. Anything but 'vi' | 'en' is Vietnamese, never an error. */
   locale: z.unknown().optional().transform(emailLocale),
 })
@@ -150,6 +151,7 @@ export async function POST(request: NextRequest) {
       numAdults: data.numAdults,
       numChildren: data.numChildren,
       services: data.services,
+      ratePackage: data.ratePackage === 'WITH_BREAKFAST' ? 'WITH_BREAKFAST' : 'ROOM_ONLY',
       holdId,
       deposit: depositPolicy,
       vat: { company: data.vatCompany, taxCode: data.vatTaxCode, address: data.vatAddress, email: data.vatEmail || null },

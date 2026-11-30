@@ -481,6 +481,7 @@ export async function answerHotelChatbotQuestion(params: {
       adults: parsedStay.adults,
       children: parsedStay.children,
       locale: isEn ? 'en' : 'vi',
+      ratePackage: parsedStay.ratePackage,
     })
 
     if (isOnlineBookingPaused) {
@@ -500,11 +501,24 @@ export async function answerHotelChatbotQuestion(params: {
       const checkInFormatted = parsedStay.checkIn.split('-').reverse().join('/')
       const checkOutFormatted = parsedStay.checkOut.split('-').reverse().join('/')
       const nights = cards[0]?.numNights ?? 1
-      const roomSummaryLines = cards.slice(0, 3).map((c) =>
-        isEn
-          ? `• **${c.name}**: Total **${c.totalPrice.toLocaleString('vi-VN')} VND** for **${c.numNights} night(s)** (${c.nightlyPrice.toLocaleString('vi-VN')} VND/night)`
-          : `• **${c.name}**: Tổng **${c.totalPrice.toLocaleString('vi-VN')} ₫** cho **${c.numNights} đêm** (${c.nightlyPrice.toLocaleString('vi-VN')} ₫/đêm)`
-      ).join('\n')
+      const roomSummaryLines = cards.slice(0, 3).map((c) => {
+        const bfExtra = c.breakfastSurcharge && c.breakfastSurcharge > 0 ? c.breakfastSurcharge * c.numNights : 0
+        const bfNote =
+          bfExtra > 0 && parsedStay.ratePackage !== 'WITH_BREAKFAST'
+            ? isEn
+              ? ` (or ${(c.totalPrice + bfExtra).toLocaleString('vi-VN')} VND with breakfast)`
+              : ` (gói Kèm bữa sáng: ${(c.totalPrice + bfExtra).toLocaleString('vi-VN')} ₫)`
+            : ''
+        const longStayNote =
+          c.longStayDiscount && c.longStayDiscount > 0
+            ? isEn
+              ? ` · includes ${c.longStayDiscount.toLocaleString('vi-VN')} VND long-stay discount`
+              : ` · đã giảm ${c.longStayDiscount.toLocaleString('vi-VN')} ₫ ưu đãi ở dài ngày`
+            : ''
+        return isEn
+          ? `• **${c.name}**: Total **${c.totalPrice.toLocaleString('vi-VN')} VND** for **${c.numNights} night(s)** (${c.nightlyPrice.toLocaleString('vi-VN')} VND/night)${bfNote}${longStayNote}`
+          : `• **${c.name}**: Tổng **${c.totalPrice.toLocaleString('vi-VN')} ₫** cho **${c.numNights} đêm** (${c.nightlyPrice.toLocaleString('vi-VN')} ₫/đêm)${bfNote}${longStayNote}`
+      }).join('\n')
       const extraDetails = buildSupplementaryDetails(kb, params.message, cards, parsedStay.children, isEn)
 
       const reply = isEn

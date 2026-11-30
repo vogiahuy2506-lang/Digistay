@@ -14,14 +14,63 @@
  * - Prices include VAT (Part 6): nothing is added on top.
  */
 
+export interface SeasonalRateRule {
+  id: string
+  name: string
+  /** YYYY-MM-DD (e.g. Tet) or MM-DD (recurring annual holiday like 04-30, 09-02, 12-24) */
+  startDate: string
+  endDate: string
+  price: number
+}
+
+export type RatePackage = 'ROOM_ONLY' | 'WITH_BREAKFAST'
+
 export interface Rates {
   weekdayPrice: number
   weekendPrice: number
   extraAdultPrice: number
   extraChildPrice: number
+  seasonalRates?: SeasonalRateRule[]
+  breakfastSurcharge?: number
+  longStayDiscountPercent?: number
+  longStayMinNights?: number
 }
 
-type PriceRow = { weekdayPrice: number; weekendPrice: number; extraAdultPrice?: number; extraChildPrice?: number }
+type PriceRow = {
+  weekdayPrice: number
+  weekendPrice: number
+  extraAdultPrice?: number
+  extraChildPrice?: number
+  seasonalRates?: unknown
+  breakfastSurcharge?: number | null
+  longStayDiscountPercent?: number | null
+  longStayMinNights?: number | null
+}
+
+export function parseSeasonalRates(raw: unknown): SeasonalRateRule[] {
+  if (!Array.isArray(raw)) return []
+  const validDate = /^(?:\d{4}-)?\d{2}-\d{2}$/
+  return raw
+    .filter(
+      (r): r is SeasonalRateRule =>
+        Boolean(r) &&
+        typeof r === 'object' &&
+        typeof (r as any).name === 'string' &&
+        typeof (r as any).startDate === 'string' &&
+        typeof (r as any).endDate === 'string' &&
+        validDate.test((r as any).startDate) &&
+        validDate.test((r as any).endDate) &&
+        typeof (r as any).price === 'number' &&
+        (r as any).price > 0
+    )
+    .map((r) => ({
+      id: typeof r.id === 'string' && r.id ? r.id : `${r.startDate}-${r.endDate}`,
+      name: r.name.trim(),
+      startDate: r.startDate,
+      endDate: r.endDate,
+      price: Math.round(r.price),
+    }))
+}
 
 /**
  * A room type's rates from its newest price row, the property's surcharges
@@ -29,11 +78,22 @@ type PriceRow = { weekdayPrice: number; weekendPrice: number; extraAdultPrice?: 
  */
 export function ratesFrom(row: PriceRow | null | undefined, propertyDefaults?: Partial<Rates> | null): Rates | null {
   if (!row || !(row.weekdayPrice > 0)) return null
+  const seasonalRates = parseSeasonalRates(row.seasonalRates)
+  const breakfastSurcharge = row.breakfastSurcharge && row.breakfastSurcharge > 0 ? row.breakfastSurcharge : 0
+  const longStayDiscountPercent =
+    row.longStayDiscountPercent && row.longStayDiscountPercent > 0
+      ? Math.min(90, row.longStayDiscountPercent)
+      : 0
+  const longStayMinNights = row.longStayMinNights && row.longStayMinNights >= 2 ? row.longStayMinNights : 3
+
   return {
     weekdayPrice: row.weekdayPrice,
     weekendPrice: row.weekendPrice > 0 ? row.weekendPrice : row.weekdayPrice,
     extraAdultPrice: row.extraAdultPrice && row.extraAdultPrice > 0 ? row.extraAdultPrice : propertyDefaults?.extraAdultPrice ?? 0,
     extraChildPrice: row.extraChildPrice && row.extraChildPrice > 0 ? row.extraChildPrice : propertyDefaults?.extraChildPrice ?? 0,
+    ...(seasonalRates.length > 0 && { seasonalRates }),
+    ...(breakfastSurcharge > 0 && { breakfastSurcharge }),
+    ...(longStayDiscountPercent > 0 && { longStayDiscountPercent, longStayMinNights }),
   }
 }
 
@@ -63,11 +123,49 @@ export function nightsOf(checkIn: Date, checkOut: Date) {
   return { nights, weekendNights: weekend, weekdayNights: nights - weekend }
 }
 
+export function vnDateKey(date: Date): string {
+  const vn = new Date(date.getTime() + VN_OFFSET)
+  const y = vn.getUTCFullYear()
+  const m = String(vn.getUTCMonth() + 1).padStart(2, '0')
+  const d = String(vn.getUTCDate()).padStart(2, '0')
+  return `${y}-${m}-${d}`
+}
+
+function matchesSeasonalRule(ymd: string, rule: SeasonalRateRule): boolean {
+  const md = ymd.slice(5)
+  if (rule.startDate.length === 5 && rule.endDate.length === 5) {
+    if (rule.startDate <= rule.endDate) {
+      return md >= rule.startDate && md <= rule.endDate
+    }
+    // Wrap-around e.g. 12-28 to 01-03
+    return md >= rule.startDate || md <= rule.endDate
+  }
+  if (rule.startDate.length === 10 && rule.endDate.length === 10) {
+    return ymd >= rule.startDate && ymd <= rule.endDate
+  }
+  return false
+}
+
+export function seasonalPriceForNight(date: Date, rules?: SeasonalRateRule[]): number | null {
+  if (!rules || rules.length === 0) return null
+  const ymd = vnDateKey(date)
+  let best: number | null = null
+  for (const rule of rules) {
+    if (rule.price > 0 && matchesSeasonalRule(ymd, rule)) {
+      if (best === null || rule.price > best) best = rule.price
+    }
+  }
+  return best
+}
+
 export interface StayQuote {
   nights: number
   weekdayNights: number
   weekendNights: number
-  /** room price for all nights */
+  seasonalNights: number
+  longStayDiscount: number
+  breakfastCharge: number
+  /** room price for all nights (after seasonal rate, long-stay discount, and package) */
   basePrice: number
   extraAdults: number
   extraChildren: number
@@ -110,10 +208,33 @@ export function quoteStay(input: {
   numChildren: number
   /** guests included in the room price */
   baseOccupancy: number
+  ratePackage?: RatePackage
   services?: { service: PricedService; quantity: number }[]
 }): StayQuote {
   const { nights, weekdayNights, weekendNights } = nightsOf(input.checkIn, input.checkOut)
-  const basePrice = weekdayNights * input.rates.weekdayPrice + weekendNights * input.rates.weekendPrice
+  let roomSubtotal = 0
+  let seasonalNights = 0
+  for (let i = 0; i < nights; i++) {
+    const nightDate = new Date(input.checkIn.getTime() + i * DAY)
+    const seasonal = seasonalPriceForNight(nightDate, input.rates.seasonalRates)
+    if (seasonal !== null) {
+      roomSubtotal += seasonal
+      seasonalNights++
+    } else {
+      roomSubtotal += isWeekendNight(nightDate) ? input.rates.weekendPrice : input.rates.weekdayPrice
+    }
+  }
+
+  const minNights = input.rates.longStayMinNights ?? 3
+  const discountPct = input.rates.longStayDiscountPercent ?? 0
+  const longStayDiscount =
+    nights >= minNights && discountPct > 0 ? Math.round((roomSubtotal * discountPct) / 100) : 0
+  const breakfastCharge =
+    input.ratePackage === 'WITH_BREAKFAST' && (input.rates.breakfastSurcharge ?? 0) > 0
+      ? Math.round((input.rates.breakfastSurcharge ?? 0) * nights)
+      : 0
+  const basePrice = Math.max(0, roomSubtotal - longStayDiscount) + breakfastCharge
+
   const extraAdults = Math.max(0, input.numAdults - input.baseOccupancy)
   const extraChildren = Math.max(0, input.numChildren)
   const extraAdultCharge = extraAdults * input.rates.extraAdultPrice * nights
@@ -131,6 +252,9 @@ export function quoteStay(input: {
     nights,
     weekdayNights,
     weekendNights,
+    seasonalNights,
+    longStayDiscount,
+    breakfastCharge,
     basePrice,
     extraAdults,
     extraChildren,

@@ -26,6 +26,21 @@ const updateRoomTypeSchema = z.object({
   isActive: z.boolean().optional(),
   weekdayPrice: z.number().optional(),
   weekendPrice: z.number().optional(),
+  seasonalRates: z
+    .array(
+      z.object({
+        id: z.string().min(1),
+        name: z.string().trim().min(1).max(80),
+        startDate: z.string().regex(/^(?:\d{4}-)?\d{2}-\d{2}$/),
+        endDate: z.string().regex(/^(?:\d{4}-)?\d{2}-\d{2}$/),
+        price: z.number().min(0),
+      })
+    )
+    .max(20)
+    .optional(),
+  breakfastSurcharge: z.number().min(0).optional(),
+  longStayDiscountPercent: z.number().min(0).max(90).optional(),
+  longStayMinNights: z.number().int().min(2).max(30).optional(),
   amenityIds: z.array(z.string()).optional(),
   translations: translationsInput(['name', 'description']),
 })
@@ -169,14 +184,25 @@ export async function PUT(request: NextRequest, props: RouteParams) {
         ...(data.isActive !== undefined && { isActive: data.isActive }),
         // Update the price (the newest row, the one bookings charge); a room
         // type created without a price gets one (this used to fail with 500).
-        ...((data.weekdayPrice !== undefined || data.weekendPrice !== undefined) && {
+        ...((data.weekdayPrice !== undefined ||
+          data.weekendPrice !== undefined ||
+          data.seasonalRates !== undefined ||
+          data.breakfastSurcharge !== undefined ||
+          data.longStayDiscountPercent !== undefined ||
+          data.longStayMinNights !== undefined) && {
           pricing: roomType.pricing[0]
             ? {
                 update: {
                   where: { id: roomType.pricing[0].id },
                   data: {
-                    weekdayPrice: data.weekdayPrice,
-                    weekendPrice: data.weekendPrice,
+                    ...(data.weekdayPrice !== undefined && { weekdayPrice: data.weekdayPrice }),
+                    ...(data.weekendPrice !== undefined && { weekendPrice: data.weekendPrice }),
+                    ...(data.seasonalRates !== undefined && { seasonalRates: data.seasonalRates }),
+                    ...(data.breakfastSurcharge !== undefined && { breakfastSurcharge: data.breakfastSurcharge }),
+                    ...(data.longStayDiscountPercent !== undefined && {
+                      longStayDiscountPercent: data.longStayDiscountPercent,
+                    }),
+                    ...(data.longStayMinNights !== undefined && { longStayMinNights: data.longStayMinNights }),
                   },
                 },
               }
@@ -185,6 +211,12 @@ export async function PUT(request: NextRequest, props: RouteParams) {
                   pricingId: await defaultPricingConfigId(roomType.propertyId),
                   weekdayPrice: data.weekdayPrice ?? 0,
                   weekendPrice: data.weekendPrice ?? data.weekdayPrice ?? 0,
+                  ...(data.seasonalRates !== undefined && { seasonalRates: data.seasonalRates }),
+                  ...(data.breakfastSurcharge !== undefined && { breakfastSurcharge: data.breakfastSurcharge }),
+                  ...(data.longStayDiscountPercent !== undefined && {
+                    longStayDiscountPercent: data.longStayDiscountPercent,
+                  }),
+                  ...(data.longStayMinNights !== undefined && { longStayMinNights: data.longStayMinNights }),
                 },
               },
         }),

@@ -181,6 +181,7 @@ export function BookingForm({
     return () => clearTimeout(id)
   }, [wait])
 
+  const [ratePackage, setRatePackage] = React.useState<'ROOM_ONLY' | 'WITH_BREAKFAST'>('ROOM_ONLY')
   const chosen = services.filter((s) => (qty[s.id] ?? 0) > 0).map((service) => ({ service, quantity: qty[service.id] }))
   const quote = quoteStay({
     rates,
@@ -189,6 +190,7 @@ export function BookingForm({
     numAdults: stay.adults,
     numChildren: stay.children,
     baseOccupancy: room.baseOccupancy,
+    ratePackage,
     services: chosen,
   })
   // The previewed discount (POST /api/public/coupons/validate). The server
@@ -296,6 +298,7 @@ export function BookingForm({
           numAdults: stay.adults,
           numChildren: stay.children,
           services: chosen.map((c) => ({ serviceId: c.service.id, quantity: c.quantity })),
+          ratePackage,
           ...(holdId.current && { holdId: holdId.current }),
           ...(coupon && { couponCode: coupon.code }),
           // The guest's emails come in the page's language.
@@ -479,6 +482,48 @@ export function BookingForm({
               ), undefined, tf('optional'))}
             </div>,
           )}
+
+          {(rates.breakfastSurcharge ?? 0) > 0 &&
+            section(
+              'PK',
+              lang === 'en' ? 'Rate package' : 'Gói giá phòng',
+              <div className="grid gap-3 sm:grid-cols-2">
+                <button
+                  type="button"
+                  onClick={() => setRatePackage('ROOM_ONLY')}
+                  className={cn(
+                    'flex flex-col items-start gap-1 border p-4 text-left transition-colors',
+                    ratePackage === 'ROOM_ONLY'
+                      ? 'border-fg bg-fg/[0.04]'
+                      : 'border-line hover:border-fg/40'
+                  )}
+                >
+                  <span className="text-sm font-semibold text-fg">
+                    {lang === 'en' ? 'Room only' : 'Chỉ phòng'}
+                  </span>
+                  <span className="text-xs text-muted">
+                    {lang === 'en' ? 'Standard room rate' : 'Giá phòng tiêu chuẩn'}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setRatePackage('WITH_BREAKFAST')}
+                  className={cn(
+                    'flex flex-col items-start gap-1 border p-4 text-left transition-colors',
+                    ratePackage === 'WITH_BREAKFAST'
+                      ? 'border-fg bg-fg/[0.04]'
+                      : 'border-line hover:border-fg/40'
+                  )}
+                >
+                  <span className="text-sm font-semibold text-fg">
+                    {lang === 'en' ? 'Room + Breakfast' : 'Kèm bữa sáng'}
+                  </span>
+                  <span className="text-xs text-muted">
+                    +{(rates.breakfastSurcharge ?? 0).toLocaleString('vi-VN')} ₫/{lang === 'en' ? 'night' : 'đêm'}
+                  </span>
+                </button>
+              </div>
+            )}
 
           {services.length > 0 &&
             section(

@@ -792,10 +792,14 @@ model RoomTypePricing {
   roomType RoomType      @relation(fields: [roomTypeId], references: [id], onDelete: Cascade)
   pricing  PricingConfig @relation(fields: [pricingId], references: [id], onDelete: Cascade)
 
-  weekdayPrice    Float
-  weekendPrice    Float
-  extraAdultPrice Float @default(0)
-  extraChildPrice Float @default(0)
+  weekdayPrice            Float
+  weekendPrice            Float
+  extraAdultPrice         Float @default(0)
+  extraChildPrice         Float @default(0)
+  seasonalRates           Json?
+  breakfastSurcharge      Float @default(0)
+  longStayDiscountPercent Float @default(0)
+  longStayMinNights       Int   @default(3)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

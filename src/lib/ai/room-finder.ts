@@ -1,7 +1,7 @@
 import { prisma } from '@/lib/db'
 import { ROOM_RATE_INCLUDE, propertyRateDefaults } from '@/lib/pricing/rates'
 import { roomsTakenByType } from '@/lib/bookings/occupancy'
-import { quoteStay, ratesFrom } from '@/lib/pricing/quote'
+import { quoteStay, ratesFrom, type RatePackage } from '@/lib/pricing/quote'
 import { localized } from '@/lib/i18n/content'
 import { isWorkspaceLocked } from '@/lib/billing/guard'
 
@@ -19,6 +19,8 @@ export interface ChatRoomCard {
   extraChildCharge?: number
   extraAdultCharge?: number
   extraChildPrice?: number
+  breakfastSurcharge?: number
+  longStayDiscount?: number
   bookingUrl: string
   bookingPath?: string
 }
@@ -30,6 +32,7 @@ export interface ExtractedStayQuery {
   adults: number
   children: number
   hasExplicitDates: boolean
+  ratePackage?: RatePackage
 }
 
 /** Formats a date to YYYY-MM-DD in Asia/Ho_Chi_Minh timezone */
@@ -311,6 +314,8 @@ export function parseStayDatesFromText(text: string, referenceDate = new Date())
     isRoomInquiry = false
   }
 
+  const wantsBreakfast = /bữa\s*sáng|ăn\s*sáng|kèm\s*sáng|breakfast/i.test(q)
+
   return {
     isRoomInquiry,
     checkIn: formatVnDate(checkInDate),
@@ -318,6 +323,7 @@ export function parseStayDatesFromText(text: string, referenceDate = new Date())
     adults,
     children,
     hasExplicitDates,
+    ratePackage: wantsBreakfast ? 'WITH_BREAKFAST' : 'ROOM_ONLY',
   }
 }
 
@@ -333,6 +339,7 @@ export async function searchAvailableRoomsForChat(
     children: number
     locale?: 'vi' | 'en'
     subdomain?: string
+    ratePackage?: RatePackage
   }
 ): Promise<{ cards: ChatRoomCard[]; totalAvailable: number; isOnlineBookingPaused?: boolean }> {
   try {
@@ -418,6 +425,7 @@ export async function searchAvailableRoomsForChat(
         numAdults: params.adults,
         numChildren: params.children,
         baseOccupancy: rt.baseOccupancy,
+        ratePackage: params.ratePackage,
       })
 
       const queryParams = new URLSearchParams({
@@ -449,6 +457,8 @@ export async function searchAvailableRoomsForChat(
         extraChildCharge: quote.extraChildCharge,
         extraAdultCharge: quote.extraAdultCharge,
         extraChildPrice: rates.extraChildPrice,
+        breakfastSurcharge: rates.breakfastSurcharge,
+        longStayDiscount: quote.longStayDiscount,
         bookingUrl,
         bookingPath,
       })

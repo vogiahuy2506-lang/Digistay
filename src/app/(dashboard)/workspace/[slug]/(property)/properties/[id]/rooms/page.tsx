@@ -12,6 +12,8 @@ import { AiWriterModal, type AiWriterApplyData } from '@/components/ai/ai-writer
 import { RoomList, type RoomTypeRooms } from './room-list'
 import { RoomTypePhotos } from './room-type-photos'
 import { DynamicPricingTab } from '@/components/pricing/dynamic-pricing-tab'
+import { SeasonalPackageFields } from '@/components/pricing/seasonal-package-fields'
+import { parseSeasonalRates, type SeasonalRateRule } from '@/lib/pricing/quote'
 import { resizedImage } from '@/lib/media/image-url'
 import { format, addDays } from 'date-fns'
 import { useTranslations } from 'next-intl'
@@ -41,7 +43,14 @@ interface RoomType {
   planLockedAt?: string | null
   images: { id: string; url: string; isPrimary: boolean }[]
   amenities: { amenity: { id: string; name: string; slug: string; icon: string | null } }[]
-  pricing: { weekdayPrice: number; weekendPrice: number }[]
+  pricing: {
+    weekdayPrice: number
+    weekendPrice: number
+    seasonalRates?: unknown
+    breakfastSurcharge?: number
+    longStayDiscountPercent?: number
+    longStayMinNights?: number
+  }[]
 }
 
 interface MaintenanceLock {
@@ -142,6 +151,10 @@ export default function RoomTypesPage() {
     maxOccupancy: '3',
     weekdayPrice: '',
     weekendPrice: '',
+    seasonalRates: [] as SeasonalRateRule[],
+    breakfastSurcharge: '',
+    longStayDiscountPercent: '',
+    longStayMinNights: '3',
     amenityIds: [] as string[],
   })
 
@@ -323,6 +336,10 @@ export default function RoomTypesPage() {
       maxOccupancy: parseInt(fields.maxOccupancy),
       weekdayPrice: fields.weekdayPrice ? parseFloat(fields.weekdayPrice) : 0,
       weekendPrice: fields.weekendPrice ? parseFloat(fields.weekendPrice) : 0,
+      seasonalRates: fields.seasonalRates.filter((r) => r.name.trim() && r.price > 0),
+      breakfastSurcharge: fields.breakfastSurcharge ? parseFloat(fields.breakfastSurcharge) : 0,
+      longStayDiscountPercent: fields.longStayDiscountPercent ? parseFloat(fields.longStayDiscountPercent) : 0,
+      longStayMinNights: fields.longStayMinNights ? parseInt(fields.longStayMinNights, 10) : 3,
       translations: { en },
       amenityIds: fields.amenityIds,
     }
@@ -432,6 +449,10 @@ export default function RoomTypesPage() {
       maxOccupancy: roomType.maxOccupancy.toString(),
       weekdayPrice: roomType.pricing[0]?.weekdayPrice?.toString() || '',
       weekendPrice: roomType.pricing[0]?.weekendPrice?.toString() || '',
+      seasonalRates: parseSeasonalRates(roomType.pricing[0]?.seasonalRates),
+      breakfastSurcharge: roomType.pricing[0]?.breakfastSurcharge ? String(roomType.pricing[0].breakfastSurcharge) : '',
+      longStayDiscountPercent: roomType.pricing[0]?.longStayDiscountPercent ? String(roomType.pricing[0].longStayDiscountPercent) : '',
+      longStayMinNights: roomType.pricing[0]?.longStayMinNights ? String(roomType.pricing[0].longStayMinNights) : '3',
       amenityIds: (roomType.amenities || []).map((a) => a.amenity?.id).filter(Boolean),
     })
     setIsEditModalOpen(true)
@@ -451,6 +472,10 @@ export default function RoomTypesPage() {
       maxOccupancy: '3',
       weekdayPrice: '',
       weekendPrice: '',
+      seasonalRates: [],
+      breakfastSurcharge: '',
+      longStayDiscountPercent: '',
+      longStayMinNights: '3',
       amenityIds: [],
     })
   }
@@ -997,6 +1022,20 @@ export default function RoomTypesPage() {
               placeholder="650000"
             />
           </div>
+
+          <SeasonalPackageFields
+            value={{
+              seasonalRates: formData.seasonalRates,
+              breakfastSurcharge: formData.breakfastSurcharge,
+              longStayDiscountPercent: formData.longStayDiscountPercent,
+              longStayMinNights: formData.longStayMinNights,
+            }}
+            onChange={(next) => setFormData({ ...formData, ...next })}
+            onOpenAiPricing={() => {
+              setIsCreateModalOpen(false)
+              setActiveTab('pricing')
+            }}
+          />
         </ModalBody>
         <ModalFooter>
           <Button variant="secondary" onClick={() => setIsCreateModalOpen(false)}>
@@ -1111,6 +1150,20 @@ export default function RoomTypesPage() {
               onValueChange={(v) => setFormData({ ...formData, weekendPrice: v })}
             />
           </div>
+
+          <SeasonalPackageFields
+            value={{
+              seasonalRates: formData.seasonalRates,
+              breakfastSurcharge: formData.breakfastSurcharge,
+              longStayDiscountPercent: formData.longStayDiscountPercent,
+              longStayMinNights: formData.longStayMinNights,
+            }}
+            onChange={(next) => setFormData({ ...formData, ...next })}
+            onOpenAiPricing={() => {
+              setIsEditModalOpen(false)
+              setActiveTab('pricing')
+            }}
+          />
         </ModalBody>
         <ModalFooter>
           <Button variant="secondary" onClick={() => setIsEditModalOpen(false)}>

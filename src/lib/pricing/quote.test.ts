@@ -99,3 +99,61 @@ describe('depositFor', () => {
     expect(depositFor(0, 30)).toBe(0)
   })
 })
+
+describe('seasonal rates, rate packages, and long-stay discount', () => {
+  const rates = {
+    weekdayPrice: 1_000_000,
+    weekendPrice: 1_200_000,
+    extraAdultPrice: 0,
+    extraChildPrice: 0,
+    seasonalRates: [
+      { id: 'tet', name: 'Tết Nguyên Đán', startDate: '2027-02-05', endDate: '2027-02-10', price: 1_800_000 },
+      { id: '30-4', name: 'Lễ 30/4 - 1/5', startDate: '04-30', endDate: '05-01', price: 1_500_000 },
+    ],
+    breakfastSurcharge: 150_000,
+    longStayDiscountPercent: 10,
+    longStayMinNights: 3,
+  }
+
+  it('applies Tet seasonal rate and breakfast package correctly', () => {
+    const qRoomOnly = quoteStay({
+      rates,
+      checkIn: d('2027-02-05'),
+      checkOut: d('2027-02-07'),
+      numAdults: 2,
+      numChildren: 0,
+      baseOccupancy: 2,
+      ratePackage: 'ROOM_ONLY',
+    })
+    expect(qRoomOnly.seasonalNights).toBe(2)
+    expect(qRoomOnly.breakfastCharge).toBe(0)
+    expect(qRoomOnly.total).toBe(3_600_000)
+
+    const qBreakfast = quoteStay({
+      rates,
+      checkIn: d('2027-02-05'),
+      checkOut: d('2027-02-07'),
+      numAdults: 2,
+      numChildren: 0,
+      baseOccupancy: 2,
+      ratePackage: 'WITH_BREAKFAST',
+    })
+    expect(qBreakfast.breakfastCharge).toBe(300_000)
+    expect(qBreakfast.total).toBe(3_900_000)
+  })
+
+  it('applies long-stay discount when nights >= longStayMinNights', () => {
+    // 2026-12-07 (Mon), 08 (Tue), 09 (Wed) -> 3 weekday nights = 3,000,000 -> 10% off = 2,700,000
+    const q = quoteStay({
+      rates,
+      checkIn: d('2026-12-07'),
+      checkOut: d('2026-12-10'),
+      numAdults: 2,
+      numChildren: 0,
+      baseOccupancy: 2,
+    })
+    expect(q.nights).toBe(3)
+    expect(q.longStayDiscount).toBe(300_000)
+    expect(q.total).toBe(2_700_000)
+  })
+})

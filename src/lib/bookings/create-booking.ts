@@ -22,7 +22,7 @@ import { queueBookingConfirmation, queueOwnerNewBooking } from '@/lib/email/outb
 import { notifyNewBooking } from '@/lib/notifications'
 import { RoomError, assignRoomTx, normalizeRoomNumber, roomConflictMessage, typedRoomNumberConflict } from './rooms'
 import { appSiteUrl } from '@/lib/public-site/paths'
-import { depositFor, quoteStay, ratesFrom, type PricedService } from '@/lib/pricing/quote'
+import { depositFor, quoteStay, ratesFrom, type PricedService, type RatePackage } from '@/lib/pricing/quote'
 import { depositUrl } from '@/lib/payments/deposit-link'
 import type { DepositMode } from '@/lib/payments/deposit-mode'
 import { NO_PRICE_MESSAGE, ROOM_RATE_INCLUDE, propertyRateDefaults } from '@/lib/pricing/rates'
@@ -77,6 +77,7 @@ export interface NewBooking {
   locale?: Locale
   /** Discount code the guest typed (tasks 41-42): re-checked under a row lock, never trusted. */
   couponCode?: string | null
+  ratePackage?: RatePackage
 }
 
 /** The room type, its rates and the chosen services, or a BookingError. */
@@ -107,6 +108,7 @@ export async function priceBooking(input: NewBooking, db: Tx | typeof prisma = p
     numAdults: input.numAdults,
     numChildren: input.numChildren,
     baseOccupancy: roomType.baseOccupancy,
+    ratePackage: input.ratePackage,
     services: wanted.map((w) => ({ service: services.find((s) => s.id === w.serviceId)!, quantity: w.quantity })),
   })
   return { roomType, rates, quote }

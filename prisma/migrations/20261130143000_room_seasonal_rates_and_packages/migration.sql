@@ -1,0 +1,6 @@
+-- AlterTable
+ALTER TABLE "room_type_pricing"
+ADD COLUMN "seasonalRates" JSONB,
+ADD COLUMN "breakfastSurcharge" DOUBLE PRECISION NOT NULL DEFAULT 0,
+ADD COLUMN "longStayDiscountPercent" DOUBLE PRECISION NOT NULL DEFAULT 0,
+ADD COLUMN "longStayMinNights" INTEGER NOT NULL DEFAULT 3;
