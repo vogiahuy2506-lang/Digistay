@@ -544,10 +544,7 @@ function SidebarContent(props: SidebarProps & { onCollapse?: () => void }) {
             onClick={onCollapse}
             aria-label={t('collapse')}
             title={t('collapse')}
-            className={cn(
-              iconButton,
-              'w-8 h-8 opacity-0 group-hover/brand:opacity-100 focus-visible:opacity-100 transition-opacity duration-160'
-            )}
+            className={cn(iconButton, 'w-8 h-8')}
           >
             <PanelLeftClose className="w-4 h-4" aria-hidden="true" />
           </button>
