@@ -20,6 +20,7 @@ import {
 import { useWorkspace } from '@/lib/hooks/use-workspace'
 import { useCan, useWorkspaceAccess } from '@/components/layout/workspace-context'
 import { CreatePropertyModal } from '@/components/properties/create-property-modal'
+import { AccountProfileModal, type AccountModalTab } from '@/components/layout/account-profile-modal'
 import { cn } from '@/lib/utils'
 import { routes } from '@/lib/utils/routes'
 import {
@@ -87,6 +88,7 @@ export default function WorkspaceDashboardPage() {
   const [tab, setTab] = React.useState<'all' | 'active' | 'paused'>('all')
   const [query, setQuery] = React.useState('')
   const [createPropertyOpen, setCreatePropertyOpen] = React.useState(false)
+  const [accountModalTab, setAccountModalTab] = React.useState<AccountModalTab | null>(null)
 
   React.useEffect(() => {
     if (!workspace?.id) return
@@ -162,31 +164,34 @@ export default function WorkspaceDashboardPage() {
         </div>
         <div className="flex flex-wrap items-center gap-2 shrink-0">
           {canMembers && (
-            <Link
-              href={routes.members(slug)}
+            <button
+              type="button"
+              onClick={() => setAccountModalTab('members')}
               className="inline-flex items-center gap-1.5 h-9 px-3 rounded-ctl border border-line bg-panel text-xs font-medium text-fg hover:border-muted transition-colors"
             >
               <Users className="w-3.5 h-3.5 text-muted" aria-hidden="true" />
               {tc('members')}
-            </Link>
+            </button>
           )}
           {canBilling && (
-            <Link
-              href={routes.billing(slug)}
+            <button
+              type="button"
+              onClick={() => setAccountModalTab('billing')}
               className="inline-flex items-center gap-1.5 h-9 px-3 rounded-ctl border border-line bg-panel text-xs font-medium text-fg hover:border-muted transition-colors"
             >
               <CreditCard className="w-3.5 h-3.5 text-muted" aria-hidden="true" />
               {tc('billing')}
-            </Link>
+            </button>
           )}
           {canSettings && (
-            <Link
-              href={routes.settings(slug)}
+            <button
+              type="button"
+              onClick={() => setAccountModalTab('workspace')}
               className="inline-flex items-center gap-1.5 h-9 px-3 rounded-ctl border border-line bg-panel text-xs font-medium text-fg hover:border-muted transition-colors"
             >
               <Settings className="w-3.5 h-3.5 text-muted" aria-hidden="true" />
               {tc('settings')}
-            </Link>
+            </button>
           )}
           {canAddProperty && (
             <Button onClick={() => setCreatePropertyOpen(true)} className="shrink-0">
@@ -289,6 +294,15 @@ export default function WorkspaceDashboardPage() {
           workspaceId={workspace.id}
           workspaceSlug={slug}
           workspaceName={workspace.name}
+        />
+      )}
+
+      {workspace && accountModalTab && (
+        <AccountProfileModal
+          isOpen={accountModalTab !== null}
+          onClose={() => setAccountModalTab(null)}
+          defaultTab={accountModalTab}
+          defaultWorkspaceId={workspace.id}
         />
       )}
     </div>

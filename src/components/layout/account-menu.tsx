@@ -74,10 +74,30 @@ export function AccountMenu({ name, email, image, variant, detail, isSuperAdmin,
   const buttonId = `${id}-button`
   const menuId = `${id}-menu`
 
-  const openModalAt = (tab: AccountModalTab) => {
+  const openModalAt = React.useCallback((tab: AccountModalTab) => {
     setModalTab(tab)
     setProfileOpen(true)
-  }
+  }, [])
+
+  React.useEffect(() => {
+    if (!workspaceId || typeof window === 'undefined') return
+    const params = new URLSearchParams(window.location.search)
+    const tab = params.get('accountModal')
+    if (
+      tab === 'info' ||
+      tab === 'security' ||
+      tab === 'privacy' ||
+      tab === 'workspace' ||
+      tab === 'members' ||
+      tab === 'billing'
+    ) {
+      openModalAt(tab)
+      params.delete('accountModal')
+      const nextSearch = params.toString()
+      const nextUrl = `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ''}${window.location.hash}`
+      window.history.replaceState({}, '', nextUrl)
+    }
+  }, [workspaceId, openModalAt])
 
   const dark = theme?.preference === 'dark'
   // 'controls': the theme and VI | EN buttons of the site header, on one row.
