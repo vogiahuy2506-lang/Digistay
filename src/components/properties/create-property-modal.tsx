@@ -84,7 +84,88 @@ export function CreatePropertyForm({
     email: '',
     subdomain: '',
     description: '',
+    checkInTime: '14:00',
+    checkOutTime: '12:00',
   })
+
+  // AI Quick-Fill ("Điền nhanh bằng AI") state
+  const [showAiPanel, setShowAiPanel] = React.useState(false)
+  const [aiRawText, setAiRawText] = React.useState('')
+  const [isAiExtracting, setIsAiExtracting] = React.useState(false)
+  const [aiError, setAiError] = React.useState('')
+  const [aiDraft, setAiDraft] = React.useState<{
+    description: string
+    checkInTime: string
+    checkOutTime: string
+    amenities: { slug: string; name: string; selected: boolean }[]
+    rooms: { name: string; maxOccupancy: number; weekdayPrice: number; selected: boolean }[]
+  } | null>(null)
+  const [approvedAmenitySlugs, setApprovedAmenitySlugs] = React.useState<string[]>([])
+  const [approvedRooms, setApprovedRooms] = React.useState<
+    { name: string; maxOccupancy: number; weekdayPrice: number }[]
+  >([])
+
+  const handleRunAiAutofill = async () => {
+    if (aiRawText.trim().length < 10) {
+      setAiError('Vui lòng dán đoạn giới thiệu tối thiểu 10 ký tự.')
+      return
+    }
+    setIsAiExtracting(true)
+    setAiError('')
+    try {
+      const res = await fetch('/api/ai/property-autofill', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: aiRawText.trim() }),
+      })
+      const json = await res.json()
+      if (!res.ok || !json.success) {
+        setAiError(json.error || 'Không thể phân tích nội dung lúc này.')
+        return
+      }
+      const d = json.data
+      setAiDraft({
+        description: d.description || '',
+        checkInTime: d.checkInTime || '14:00',
+        checkOutTime: d.checkOutTime || '12:00',
+        amenities: (d.suggestedAmenities || []).map((a: { slug: string; name: string }) => ({
+          ...a,
+          selected: true,
+        })),
+        rooms: (d.suggestedRooms || []).map(
+          (r: { name: string; maxOccupancy: number; weekdayPrice: number }) => ({
+            ...r,
+            selected: true,
+          })
+        ),
+      })
+    } catch {
+      setAiError('Không thể kết nối máy chủ AI lúc này.')
+    } finally {
+      setIsAiExtracting(false)
+    }
+  }
+
+  const handleApplyAiDraft = () => {
+    if (!aiDraft) return
+    setFormData((prev) => ({
+      ...prev,
+      description: aiDraft.description,
+      checkInTime: aiDraft.checkInTime,
+      checkOutTime: aiDraft.checkOutTime,
+    }))
+    setApprovedAmenitySlugs(aiDraft.amenities.filter((a) => a.selected).map((a) => a.slug))
+    setApprovedRooms(
+      aiDraft.rooms
+        .filter((r) => r.selected && r.name.trim().length >= 2)
+        .map((r) => ({
+          name: r.name.trim(),
+          maxOccupancy: r.maxOccupancy,
+          weekdayPrice: r.weekdayPrice,
+        }))
+    )
+    setShowAiPanel(false)
+  }
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -99,6 +180,8 @@ export function CreatePropertyForm({
           workspaceId,
           ...formData,
           subdomain: finishSlugInput(formData.subdomain),
+          approvedAmenitySlugs,
+          approvedRooms,
         }),
       })
       const data = await res.json()
@@ -126,6 +209,175 @@ export function CreatePropertyForm({
           <AlertDescription>{error}</AlertDescription>
         </Alert>
       )}
+
+      {/* AI Quick-Fill ("Điền nhanh bằng AI") */}
+      <div className="p-4 rounded-xl border border-acc/30 bg-acc/5 space-y-3">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <p className="text-sm font-semibold text-fg flex items-center gap-1.5">
+              <Sparkles className="w-4 h-4 text-acc" />
+              Điền nhanh bằng AI
+            </p>
+            <p className="text-xs text-muted">
+              Dán đoạn giới thiệu từ Fanpage, tờ rơi hoặc Google Maps — AI sẽ gợi ý mô tả, giờ nhận/trả phòng, tiện ích và hạng phòng để bạn duyệt.
+            </p>
+          </div>
+          <Button
+            type="button"
+            size="sm"
+            variant={showAiPanel ? 'outline' : 'primary'}
+            className="text-xs shrink-0"
+            onClick={() => setShowAiPanel((v) => !v)}
+          >
+            <Sparkles className="w-3.5 h-3.5 mr-1.5" />
+            {showAiPanel ? 'Đóng khung AI' : 'Điền nhanh bằng AI'}
+          </Button>
+        </div>
+
+        {(approvedAmenitySlugs.length > 0 || approvedRooms.length > 0) && !showAiPanel && (
+          <div className="text-xs text-emerald-700 dark:text-emerald-300 bg-emerald-500/10 border border-emerald-500/20 rounded-lg px-3 py-2">
+            Đã duyệt từ AI: {approvedAmenitySlugs.length} tiện ích, {approvedRooms.length} hạng phòng (sẽ lưu khi bạn bấm Tạo cơ sở).
+          </div>
+        )}
+
+        {showAiPanel && (
+          <div className="space-y-3 pt-2 border-t border-acc/20">
+            <Textarea
+              label="Dán đoạn giới thiệu khách sạn của bạn"
+              placeholder="VD: Mái Ngói Boutique Hội An có hồ bơi ngoài trời, bữa sáng miễn phí, xe đạp dạo phố. Nhận phòng 14h00, trả phòng 12h00. Phòng Deluxe 850k/đêm cho 2 khách..."
+              rows={4}
+              value={aiRawText}
+              onChange={(e) => setAiRawText(e.target.value)}
+            />
+            {aiError && <p className="text-xs text-err">{aiError}</p>}
+            <div className="flex justify-end">
+              <Button
+                type="button"
+                size="sm"
+                onClick={handleRunAiAutofill}
+                isLoading={isAiExtracting}
+                className="text-xs"
+              >
+                Phân tích bằng AI
+              </Button>
+            </div>
+
+            {aiDraft && (
+              <div className="p-3.5 rounded-xl border border-line bg-panel space-y-3">
+                <p className="text-xs font-semibold text-fg">
+                  Xem trước &amp; duyệt thông tin AI gợi ý (không tự lưu nếu bạn bỏ chọn):
+                </p>
+
+                <Textarea
+                  label="Mô tả gợi ý"
+                  rows={3}
+                  value={aiDraft.description}
+                  onChange={(e) =>
+                    setAiDraft({ ...aiDraft, description: e.target.value })
+                  }
+                />
+
+                <div className="grid grid-cols-2 gap-3">
+                  <Input
+                    label="Giờ nhận phòng"
+                    type="time"
+                    value={aiDraft.checkInTime}
+                    onChange={(e) =>
+                      setAiDraft({ ...aiDraft, checkInTime: e.target.value })
+                    }
+                  />
+                  <Input
+                    label="Giờ trả phòng"
+                    type="time"
+                    value={aiDraft.checkOutTime}
+                    onChange={(e) =>
+                      setAiDraft({ ...aiDraft, checkOutTime: e.target.value })
+                    }
+                  />
+                </div>
+
+                {aiDraft.amenities.length > 0 && (
+                  <div className="space-y-1.5">
+                    <p className="text-xs font-medium text-fg">Tiện ích AI gợi ý từ mô tả:</p>
+                    <div className="flex flex-wrap gap-2">
+                      {aiDraft.amenities.map((am, idx) => (
+                        <label
+                          key={am.slug}
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-line bg-raised/50 text-xs cursor-pointer"
+                        >
+                          <input
+                            type="checkbox"
+                            checked={am.selected}
+                            onChange={(e) => {
+                              const next = [...aiDraft.amenities]
+                              next[idx] = { ...am, selected: e.target.checked }
+                              setAiDraft({ ...aiDraft, amenities: next })
+                            }}
+                          />
+                          <span>{am.name}</span>
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {aiDraft.rooms.length > 0 && (
+                  <div className="space-y-1.5">
+                    <p className="text-xs font-medium text-fg">Hạng phòng AI gợi ý:</p>
+                    <div className="space-y-1.5">
+                      {aiDraft.rooms.map((rm, idx) => (
+                        <label
+                          key={`${rm.name}-${idx}`}
+                          className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg border border-line bg-raised/50 text-xs cursor-pointer"
+                        >
+                          <span className="flex items-center gap-2">
+                            <input
+                              type="checkbox"
+                              checked={rm.selected}
+                              onChange={(e) => {
+                                const next = [...aiDraft.rooms]
+                                next[idx] = { ...rm, selected: e.target.checked }
+                                setAiDraft({ ...aiDraft, rooms: next })
+                              }}
+                            />
+                            <span className="font-medium text-fg">{rm.name}</span>
+                            <span className="text-muted">({rm.maxOccupancy} khách)</span>
+                          </span>
+                          <span className="font-semibold text-fg">
+                            {rm.weekdayPrice > 0
+                              ? `${rm.weekdayPrice.toLocaleString('vi-VN')} ₫/đêm`
+                              : 'Chưa có giá'}
+                          </span>
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                <div className="flex justify-end gap-2 pt-1">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setAiDraft(null)}
+                    className="text-xs"
+                  >
+                    Bỏ qua
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    onClick={handleApplyAiDraft}
+                    className="text-xs"
+                  >
+                    Áp dụng thông tin đã duyệt
+                  </Button>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
 
       {/* Section 1: Loại hình cơ sở */}
       <div className="space-y-2">

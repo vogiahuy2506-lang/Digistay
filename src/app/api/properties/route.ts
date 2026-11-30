@@ -86,7 +86,14 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json()
-    const { workspaceId, ...propertyData } = body
+    const {
+      workspaceId,
+      approvedAmenitySlugs,
+      approvedRooms,
+      checkInTime,
+      checkOutTime,
+      ...propertyData
+    } = body
 
     if (!workspaceId) {
       return NextResponse.json(
@@ -154,9 +161,16 @@ export async function POST(request: NextRequest) {
     }
 
     // Create property
+    const validCheckIn =
+      typeof checkInTime === 'string' && /^\d{2}:\d{2}$/.test(checkInTime) ? checkInTime : undefined
+    const validCheckOut =
+      typeof checkOutTime === 'string' && /^\d{2}:\d{2}$/.test(checkOutTime) ? checkOutTime : undefined
+
     const property = await prisma.property.create({
       data: {
         ...rest,
+        ...(validCheckIn && { checkInTime: validCheckIn }),
+        ...(validCheckOut && { checkOutTime: validCheckOut }),
         ...locationColumns(place.location),
         name,
         slug,
@@ -186,32 +200,82 @@ export async function POST(request: NextRequest) {
       },
     })
 
-    // Assign essential starter amenities so website immediately has amenities displayed
-    try {
-      let starterAmenities = await prisma.amenity.findMany({
-        where: { slug: { in: ['wifi', 'parking', 'ac', 'frontdesk'] } },
-        select: { id: true },
-      })
-      if (starterAmenities.length === 0) {
-        await prisma.amenity.createMany({ data: DEFAULT_AMENITIES, skipDuplicates: true })
-        starterAmenities = await prisma.amenity.findMany({
-          where: { slug: { in: ['wifi', 'parking', 'ac', 'frontdesk'] } },
-          select: { id: true },
-        })
+    // Only assign amenities explicitly approved by the owner (never auto-add unapproved ones)
+    if (Array.isArray(approvedAmenitySlugs) && approvedAmenitySlugs.length > 0) {
+      try {
+        const cleanSlugs = approvedAmenitySlugs
+          .filter((s): s is string => typeof s === 'string' && s.trim().length > 0)
+          .slice(0, 30)
+        if (cleanSlugs.length > 0) {
+          await prisma.amenity.createMany({ data: DEFAULT_AMENITIES, skipDuplicates: true })
+          const matchedAmenities = await prisma.amenity.findMany({
+            where: { slug: { in: cleanSlugs } },
+            select: { id: true },
+          })
+          if (matchedAmenities.length > 0) {
+            await prisma.propertyAmenity.createMany({
+              data: matchedAmenities.map((a, idx) => ({
+                propertyId: property.id,
+                amenityId: a.id,
+                isFeatured: idx < 4,
+                sortOrder: idx,
+              })),
+              skipDuplicates: true,
+            })
+          }
+        }
+      } catch (e) {
+        console.warn('Failed to assign approved amenities to new property:', e)
       }
-      if (starterAmenities.length > 0) {
-        await prisma.propertyAmenity.createMany({
-          data: starterAmenities.map((a, idx) => ({
-            propertyId: property.id,
-            amenityId: a.id,
-            isFeatured: idx === 0, // Mark first amenity (Wifi) as featured
-            sortOrder: idx,
-          })),
-          skipDuplicates: true,
-        })
+    }
+
+    // Create room types explicitly approved by the owner from AI autofill
+    if (Array.isArray(approvedRooms) && approvedRooms.length > 0) {
+      try {
+        for (const r of approvedRooms.slice(0, 10)) {
+          if (!r || typeof r.name !== 'string' || r.name.trim().length < 2) continue
+          const maxOcc =
+            typeof r.maxOccupancy === 'number' && r.maxOccupancy > 0
+              ? Math.min(20, Math.round(r.maxOccupancy))
+              : 2
+          const price =
+            typeof r.weekdayPrice === 'number' && r.weekdayPrice > 0
+              ? Math.round(r.weekdayPrice)
+              : 0
+          const rtSlugBase = generateSlug(r.name.trim()) || 'phong'
+          await prisma.roomType.create({
+            data: {
+              propertyId: property.id,
+              name: r.name.trim().slice(0, 100),
+              slug: `${rtSlugBase}-${Math.random().toString(36).slice(2, 6)}`,
+              bedType: 'DOUBLE',
+              totalRooms: 1,
+              availableRooms: 1,
+              baseOccupancy: Math.min(2, maxOcc),
+              maxOccupancy: maxOcc,
+              maxAdults: maxOcc,
+              maxChildren: Math.max(0, maxOcc - 1),
+              ...(price > 0 && {
+                pricing: {
+                  create: {
+                    weekdayPrice: price,
+                    weekendPrice: price,
+                    pricing: {
+                      create: {
+                        propertyId: property.id,
+                        weekdayPrice: price,
+                        weekendPrice: price,
+                      },
+                    },
+                  },
+                },
+              }),
+            },
+          })
+        }
+      } catch (e) {
+        console.warn('Failed to create approved room types:', e)
       }
-    } catch (e) {
-      console.warn('Failed to assign initial amenities to new property:', e)
     }
 
     // Log activity

@@ -26,5 +26,6 @@ export const DEFAULT_AMENITIES: StandardAmenity[] = [
   { name: 'Thang máy', slug: 'elevator', icon: 'ArrowUpDown', category: 'room' },
   { name: 'Phòng họp', slug: 'meeting', icon: 'Users', category: 'service' },
   { name: 'Sân vườn', slug: 'garden', icon: 'TreePine', category: 'entertainment' },
+  { name: 'Xe đạp miễn phí', slug: 'bicycle', icon: 'Bike', category: 'service' },
 ]
 

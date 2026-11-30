@@ -988,5 +988,7 @@
   "Tên doanh nghiệp phải có ít nhất 2 ký tự": "Business name must be at least 2 characters",
   "Tên doanh nghiệp không được quá 100 ký tự": "Business name must be at most 100 characters",
   "Vui lòng chọn phường/xã": "Please select a ward/commune",
-  "Số điện thoại quá dài": "Phone number is too long"
+  "Số điện thoại quá dài": "Phone number is too long",
+  "Vui lòng dán đoạn giới thiệu tối thiểu 10 ký tự": "Please paste an introduction of at least 10 characters",
+  "Không thể phân tích nội dung lúc này": "Unable to analyze the content right now"
 }
