@@ -17,6 +17,7 @@ import { EditPropertyModal } from './edit-property-modal'
 import { DeletePropertyZone } from '@/components/deletion/delete-property-zone'
 import { TodayOverview } from '@/components/property/today-overview'
 import { OnboardingChecklistCard } from '@/components/properties/onboarding-checklist-card'
+import { BulkPhotoUploadModal } from '@/components/properties/bulk-photo-upload-modal'
 import { apiError } from '@/lib/i18n/api-errors'
 import { PhotoUploadButton } from '@/components/ui/photo-upload'
 import { resizedImage } from '@/lib/media/image-url'
@@ -149,6 +150,8 @@ export default function PropertyDetailPage() {
 
   // Image upload form state
   const [showImageModal, setShowImageModal] = React.useState(false)
+  const [showBulkUploadModal, setShowBulkUploadModal] = React.useState(false)
+  const pendingDeletesRef = React.useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map())
   const [imageForm, setImageForm] = React.useState({
     url: '',
     alt: '',
@@ -201,17 +204,50 @@ export default function PropertyDetailPage() {
     await fetchProperty()
   }
 
-  const handleDeleteImage = async (imageId: string) => {
-    if (!confirm(t('images.deleteConfirm'))) return
+  const handleDeleteImage = (imageId: string) => {
+    if (!property) return
+    const target = property.images.find((img) => img.id === imageId)
+    if (!target) return
 
-    try {
-      await fetch(`/api/properties/${propertyId}/images?imageId=${imageId}`, {
-        method: 'DELETE',
-      })
-      fetchProperty()
-    } catch (err) {
-      console.error('Failed to delete image:', err)
-    }
+    // Optimistic remove + 5-second undo window before permanent server deletion
+    setProperty((prev) =>
+      prev ? { ...prev, images: prev.images.filter((img) => img.id !== imageId) } : prev
+    )
+
+    const timer = setTimeout(async () => {
+      pendingDeletesRef.current.delete(imageId)
+      try {
+        const res = await fetch(`/api/properties/${propertyId}/images?imageId=${imageId}`, {
+          method: 'DELETE',
+        })
+        if (!res.ok) {
+          await fetchProperty()
+        }
+      } catch {
+        await fetchProperty()
+      }
+    }, 5000)
+
+    pendingDeletesRef.current.set(imageId, timer)
+
+    toast.success('Đã xóa ảnh', {
+      duration: 5000,
+      action: {
+        label: 'Hoàn tác',
+        primary: true,
+        onClick: () => {
+          const tmr = pendingDeletesRef.current.get(imageId)
+          if (tmr) {
+            clearTimeout(tmr)
+            pendingDeletesRef.current.delete(imageId)
+          }
+          setProperty((prev) => {
+            if (!prev || prev.images.some((img) => img.id === imageId)) return prev
+            return { ...prev, images: [...prev.images, target] }
+          })
+        },
+      },
+    })
   }
 
   React.useEffect(() => {
@@ -350,6 +386,10 @@ export default function PropertyDetailPage() {
                 <CardHeader className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <CardTitle>{t('overview.images')}</CardTitle>
                   <div className="flex flex-wrap sm:justify-end gap-2">
+                    <Button size="sm" onClick={() => setShowBulkUploadModal(true)}>
+                      <Plus className="w-4 h-4 mr-1.5" />
+                      Thêm ảnh hàng loạt (AI)
+                    </Button>
                     <PhotoUploadButton target={{ propertyId }} multiple onUploaded={addUploadedImage} />
                     <Button variant="ghost" size="sm" onClick={() => setShowImageModal(true)}>
                       <Plus className="w-4 h-4 mr-2" />
@@ -547,6 +587,15 @@ export default function PropertyDetailPage() {
 
       {/* Deleting the property: its workspace's owner only. */}
       <DeletePropertyZone propertyId={propertyId} slug={slug} />
+
+      <BulkPhotoUploadModal
+        isOpen={showBulkUploadModal}
+        onClose={() => setShowBulkUploadModal(false)}
+        propertyId={propertyId}
+        roomTypes={property.roomTypes.map((rt) => ({ id: rt.id, name: rt.name }))}
+        hasExistingPrimary={property.images.some((img) => img.isPrimary)}
+        onSaved={fetchProperty}
+      />
 
       {/* Image Upload Modal */}
       <Modal isOpen={showImageModal} onClose={() => setShowImageModal(false)} title={t('images.addTitle')}>

@@ -990,5 +990,7 @@
   "Vui lòng chọn phường/xã": "Please select a ward/commune",
   "Số điện thoại quá dài": "Phone number is too long",
   "Vui lòng dán đoạn giới thiệu tối thiểu 10 ký tự": "Please paste an introduction of at least 10 characters",
-  "Không thể phân tích nội dung lúc này": "Unable to analyze the content right now"
+  "Không thể phân tích nội dung lúc này": "Unable to analyze the content right now",
+  "Danh sách ảnh cần phân loại không hợp lệ": "Invalid image list to classify",
+  "Không thể phân loại ảnh lúc này": "Unable to classify images right now"
 }
