@@ -1,4 +1,4 @@
-# CLAUDE.md
+# AGENTS.md
 
 Hướng dẫn cho Claude Code trong repo Digistay. File này được nạp vào mọi phiên, nên chỉ ghi
 điều **không đọc ra được từ code**. Chi tiết dài để ở `docs/`.
