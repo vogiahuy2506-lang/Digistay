@@ -126,11 +126,11 @@ describe('PlanLimitPrompt', () => {
   it('offers to renew a read-only workspace and to see the plans for a locked property', async () => {
     mount()
     await request(json(402, { success: false, error: 'x', code: 'WORKSPACE_LOCKED' }))
-    expect(dialog()?.textContent).toContain('Workspace đang chỉ xem vì gói đã hết hạn')
+    expect(dialog()?.textContent).toContain('Doanh nghiệp đang chỉ xem vì gói đã hết hạn')
     act(() => button('Để sau')!.click())
 
     await request(json(402, { success: false, error: 'x', code: 'PROPERTY_PLAN_LOCKED' }))
-    expect(dialog()?.textContent).toContain('Cơ sở này đang bị khoá vì workspace dùng vượt gói')
+    expect(dialog()?.textContent).toContain('Cơ sở này đang bị khoá vì doanh nghiệp dùng vượt gói')
     act(() => button('Xem gói')!.click())
     expect(navigation.push).toHaveBeenCalledWith('/app/khach-san-a/billing')
   })

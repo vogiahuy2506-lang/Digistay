@@ -5,6 +5,7 @@ import { createWorkspaceSchema, validationMessage } from '@/lib/validations'
 import { generateSlug } from '@/lib/utils'
 import { inheritedOrTrialFields } from '@/lib/billing/subscription'
 import { locationColumns, resolveLocation } from '@/lib/vn-admin/location'
+import { invalidatePublicSite } from '@/lib/public-site/site'
 
 export async function GET() {
   try {
@@ -226,6 +227,10 @@ export async function POST(request: NextRequest) {
 
       return { workspace: ws, createdProperty: prop }
     })
+
+    if (createdProperty) {
+      invalidatePublicSite(createdProperty.id)
+    }
 
     return NextResponse.json({
       success: true,

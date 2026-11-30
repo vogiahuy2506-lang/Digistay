@@ -59,7 +59,7 @@ describe('TrialWelcome', () => {
     mount()
     expect(dialog()?.getAttribute('aria-label')).toBe('Bạn được tặng 14 ngày dùng gói Growth miễn phí')
     const text = dialog()!.textContent!
-    expect(text).toContain('Workspace Khách sạn Bờ Kè được dùng đầy đủ gói Growth đến ngày 10/11/2026')
+    expect(text).toContain('Doanh nghiệp Khách sạn Bờ Kè được dùng đầy đủ gói Growth đến ngày 10/11/2026')
     for (const line of ['Tối đa 3 cơ sở', 'Tối đa 60 phòng', '10 tài khoản nhân viên', '100 hoá đơn điện tử mỗi tháng']) expect(text).toContain(line)
   })
 
