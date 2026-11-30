@@ -3,13 +3,13 @@
 import * as React from 'react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { ChevronsUpDown, LogOut, Moon, ShieldCheck, Sun, UserRound } from 'lucide-react'
+import { ChevronsUpDown, CreditCard, LogOut, Moon, Settings, ShieldCheck, Sun, UserRound, UsersRound } from 'lucide-react'
 import { Avatar } from '@/components/ui'
 import { cn } from '@/lib/utils'
 import { routes } from '@/lib/utils/routes'
 import { useTheme } from './theme-root'
 import { useLanguageSwitch } from './language-switch'
-import { AccountProfileModal } from './account-profile-modal'
+import { AccountProfileModal, type AccountModalTab } from './account-profile-modal'
 
 interface AccountMenuProps {
   name?: string
@@ -25,6 +25,8 @@ interface AccountMenuProps {
   variant: 'bar' | 'sidebar' | 'rail'
   detail?: string
   isSuperAdmin?: boolean
+  /** Current workspace ID: adds workspace system shortcuts (settings, members, billing) into the menu & modal. */
+  workspaceId?: string
   /** Entries above "Profile", e.g. the list of workspaces on the account pages. */
   links?: { label: string; href: string; icon: React.ReactNode }[]
   onSignOut: () => void
@@ -54,13 +56,15 @@ interface Entry {
  * moves on. Escape is marked handled, so the phone drawer around the sidebar
  * stays open (dialog-behavior.ts).
  */
-export function AccountMenu({ name, email, image, variant, detail, isSuperAdmin, links = [], onSignOut }: AccountMenuProps) {
+export function AccountMenu({ name, email, image, variant, detail, isSuperAdmin, workspaceId, links = [], onSignOut }: AccountMenuProps) {
   const t = useTranslations('dash.common.shell')
+  const tNav = useTranslations('dash.common.nav')
   const router = useRouter()
   const theme = useTheme()
   const language = useLanguageSwitch()
   const [open, setOpen] = React.useState(false)
   const [profileOpen, setProfileOpen] = React.useState(false)
+  const [modalTab, setModalTab] = React.useState<AccountModalTab>('info')
   // Which entry takes focus once the menu is drawn: the first, or the last (ArrowUp on the button).
   const [focusOnOpen, setFocusOnOpen] = React.useState<'first' | 'last'>('first')
   const rootRef = React.useRef<HTMLDivElement>(null)
@@ -69,6 +73,11 @@ export function AccountMenu({ name, email, image, variant, detail, isSuperAdmin,
   const id = React.useId()
   const buttonId = `${id}-button`
   const menuId = `${id}-menu`
+
+  const openModalAt = (tab: AccountModalTab) => {
+    setModalTab(tab)
+    setProfileOpen(true)
+  }
 
   const dark = theme?.preference === 'dark'
   // 'controls': the theme and VI | EN buttons of the site header, on one row.
@@ -93,8 +102,31 @@ export function AccountMenu({ name, email, image, variant, detail, isSuperAdmin,
       key: 'profile',
       label: t('profile'),
       icon: <UserRound className="w-4 h-4" aria-hidden="true" />,
-      onSelect: () => setProfileOpen(true),
+      onSelect: () => openModalAt('info'),
     },
+    ...(workspaceId
+      ? [
+          'divider' as const,
+          {
+            key: 'workspaceSettings',
+            label: tNav('settings'),
+            icon: <Settings className="w-4 h-4" aria-hidden="true" />,
+            onSelect: () => openModalAt('workspace'),
+          },
+          {
+            key: 'members',
+            label: tNav('members'),
+            icon: <UsersRound className="w-4 h-4" aria-hidden="true" />,
+            onSelect: () => openModalAt('members'),
+          },
+          {
+            key: 'billing',
+            label: tNav('billing'),
+            icon: <CreditCard className="w-4 h-4" aria-hidden="true" />,
+            onSelect: () => openModalAt('billing'),
+          },
+        ]
+      : []),
     'controls',
     'divider',
     {
@@ -321,7 +353,12 @@ export function AccountMenu({ name, email, image, variant, detail, isSuperAdmin,
         </div>
       )}
       {profileOpen && (
-        <AccountProfileModal isOpen={profileOpen} onClose={() => setProfileOpen(false)} />
+        <AccountProfileModal
+          isOpen={profileOpen}
+          onClose={() => setProfileOpen(false)}
+          defaultTab={modalTab}
+          defaultWorkspaceId={workspaceId}
+        />
       )}
     </div>
   )

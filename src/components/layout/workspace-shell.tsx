@@ -401,6 +401,7 @@ export function WorkspaceShell(props: WorkspaceShellProps) {
               image={props.userImage}
               detail={labels.role(access?.isOwner ? 'OWNER' : props.workspace.role)}
               isSuperAdmin={props.isSuperAdmin}
+              workspaceId={props.workspace.id}
               links={[
                 {
                   label: t('home'),
@@ -458,11 +459,13 @@ function useSidebarNav({ workspace, pathname, property, propertyId }: SidebarPro
   // A property's page names the property; the workspace's own pages the workspace.
   useDocumentTitle([page && t(page.key), params.id ? property?.name : workspace.name])
 
-  // The entries by section (nav.ts NAV_GROUPS); a section the role sees nothing of is left out.
-  const sections: { group: NavGroup; items: NavItem[] }[] = NAV_GROUPS.map((group) => ({
-    group,
-    items: [...main, ...bottom].filter((item) => item.group === group),
-  })).filter((section) => section.items.length > 0)
+  // The entries by section (nav.ts NAV_GROUPS); workspace system settings live in the User Menu & Settings Modal.
+  const sections: { group: NavGroup; items: NavItem[] }[] = NAV_GROUPS.filter((g) => g !== 'workspace')
+    .map((group) => ({
+      group,
+      items: main.filter((item) => item.group === group),
+    }))
+    .filter((section) => section.items.length > 0)
 
   return { slug, access, current, sections }
 }
