@@ -67,7 +67,7 @@ export const LEGAL_DOCS: Record<string, { vi: LegalDoc; en: LegalDoc }> = {
         {
           heading: '5. Giới hạn trách nhiệm',
           paragraphs: [
-            'DIGISO cam kết nỗ lực tối đa để đảm bảo hệ thống vận hành ổn định 24/7 (SLA uptime đạt tối thiểu 99.9%). Tuy nhiên, DIGISO không chịu trách nhiệm đối với các gián đoạn phát sinh từ sự cố mạng viễn thông quốc gia, sự cố bất khả kháng hoặc lỗi phát sinh từ bên thứ ba (như ngân hàng thanh toán hoặc nhà cung cấp tên miền riêng của khách hàng).',
+            'DIGISO nỗ lực tối đa để duy trì hệ thống vận hành ổn định và liên tục trên hạ tầng đám mây. Tuy nhiên, DIGISO không chịu trách nhiệm đối với các gián đoạn phát sinh từ sự cố mạng viễn thông quốc gia, sự cố bất khả kháng hoặc lỗi phát sinh từ bên thứ ba (như ngân hàng thanh toán hoặc nhà cung cấp tên miền riêng của khách hàng).',
           ],
         },
       ],
@@ -111,7 +111,7 @@ export const LEGAL_DOCS: Record<string, { vi: LegalDoc; en: LegalDoc }> = {
         {
           heading: '5. Limitation of Liability',
           paragraphs: [
-            'DIGISO endeavors to maintain 99.9% platform availability. However, DIGISO shall not be liable for outages caused by force majeure events, nationwide network failures, or third-party bank gateways.',
+            'DIGISO endeavors to maintain stable and continuous platform availability on cloud infrastructure. However, DIGISO shall not be liable for outages caused by force majeure events, nationwide network failures, or third-party bank gateways.',
           ],
         },
       ],
@@ -557,7 +557,7 @@ export const LEGAL_DOCS: Record<string, { vi: LegalDoc; en: LegalDoc }> = {
         {
           heading: '3. Tiêu chuẩn cam kết chất lượng (SLA)',
           paragraphs: [
-            'DIGISO cam kết tỷ lệ sẵn sàng của hệ thống (Uptime SLA) đạt tối thiểu 99.9% hằng tháng. Trong trường hợp bảo trì hạ tầng theo kế hoạch, thông báo sẽ được gửi trước tối thiểu 24 giờ qua email hoặc thông báo trong trang quản trị.',
+            'DIGISO duy trì giám sát và vận hành hệ thống liên tục trên hạ tầng đám mây nhằm đảm bảo tính ổn định cao nhất cho hoạt động kinh doanh của khách hàng. Trong trường hợp bảo trì hạ tầng theo kế hoạch, thông báo sẽ được gửi trước tối thiểu 24 giờ qua email hoặc thông báo trong trang quản trị.',
           ],
         },
       ],
@@ -588,7 +588,7 @@ export const LEGAL_DOCS: Record<string, { vi: LegalDoc; en: LegalDoc }> = {
         {
           heading: '3. Service Level Agreement (SLA)',
           paragraphs: [
-            'DIGISO guarantees minimum 99.9% monthly service uptime. Scheduled maintenance is broadcast at least 24 hours in advance via system banners or email.',
+            'DIGISO continuously monitors and operates the platform on cloud infrastructure to maintain high operational stability. Scheduled maintenance is broadcast at least 24 hours in advance via system banners or email.',
           ],
         },
       ],
