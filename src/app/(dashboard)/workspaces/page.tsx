@@ -26,7 +26,7 @@ import {
 } from '@/components/ui'
 import { cn } from '@/lib/utils'
 import { routes } from '@/lib/utils/routes'
-import { ArrowRight, Building2, Globe, Home, Hotel, LogOut, MoreVertical, Palmtree, Pencil, Plus, Search, Sparkles, Trash2, Upload, Users } from 'lucide-react'
+import { ArrowRight, Building2, Globe, Home, Hotel, LogOut, MapPin, MoreVertical, Palmtree, Pencil, Phone, Plus, Search, Sparkles, Trash2, Upload, Users } from 'lucide-react'
 import { apiError } from '@/lib/i18n/api-errors'
 import { uploadPhoto } from '@/lib/media/upload-client'
 import { useUploadProblemText } from '@/components/ui/photo-upload'
@@ -35,6 +35,8 @@ import { finishSlugInput, onNameTyped, onSlugTyped, slugFromName } from './slug-
 import { DeleteWorkspaceDialog } from '@/components/deletion/delete-workspace-dialog'
 import { isRole } from '@/lib/auth/permissions'
 import { RecentlyDeleted } from '@/components/deletion/recently-deleted'
+import { ProvinceWardFields } from '@/components/address/province-ward-fields'
+import { getPropertyTypeOptions, type PropertyTypeValue } from '@/lib/properties/property-types'
 
 interface Workspace {
   id: string
@@ -87,6 +89,11 @@ const emptyForm = {
   businessType: 'boutique_hotel' as BusinessType,
   currency: 'VND',
   timezone: 'GMT+07:00',
+  propertyType: 'HOTEL' as PropertyTypeValue,
+  provinceCode: '',
+  wardCode: '',
+  address: '',
+  phone: '',
 }
 
 export default function WorkspacesPage() {
@@ -157,6 +164,7 @@ export default function WorkspacesPage() {
       name,
       slug: slugFromName(name, SLUG_MAX),
       businessType: scale === '1-5' ? 'homestay' : scale === '20+' ? 'resort' : 'boutique_hotel',
+      propertyType: scale === '1-5' ? 'HOMESTAY' : scale === '20+' ? 'RESORT' : 'HOTEL',
     })
     setEditing(null)
     setCreateOpen(true)
@@ -187,6 +195,7 @@ export default function WorkspacesPage() {
 
   const openEdit = (ws: Workspace) => {
     setForm({
+      ...emptyForm,
       name: ws.name,
       slug: ws.slug,
       slugEdited: true,
@@ -214,17 +223,25 @@ export default function WorkspacesPage() {
     // Only what the API takes: the short name is set once, at creation (it is
     // in every address of the workspace); no logo is null when editing (removes
     // it) and left out when creating.
-    const shared = {
-      name: form.name.trim(),
-      description: form.description,
-      businessType: form.businessType,
-      currency: form.currency,
-      timezone: form.timezone,
-    }
-    const slug = finishSlugInput(form.slug)
     const body = editing
-      ? { ...shared, logo: form.logo }
-      : { ...shared, ...(slug && { slug }), ...(form.logo && { logo: form.logo }) }
+      ? {
+          name: form.name.trim(),
+          description: form.description,
+          businessType: form.businessType,
+          currency: form.currency,
+          timezone: form.timezone,
+          logo: form.logo,
+        }
+      : {
+          name: form.name.trim(),
+          firstProperty: {
+            type: form.propertyType,
+            provinceCode: form.provinceCode,
+            wardCode: form.wardCode,
+            address: form.address.trim(),
+            phone: form.phone.trim(),
+          },
+        }
     try {
       const res = await fetch(editing ? `/api/workspaces/${editing.id}` : '/api/workspaces', {
         method: editing ? 'PATCH' : 'POST',
@@ -242,7 +259,11 @@ export default function WorkspacesPage() {
         toast.success(t('form.editSubmit'))
       } else {
         await fetchWorkspaces()
-        router.push(routes.workspace(data.data.slug))
+        if (data.data.firstPropertyId) {
+          router.push(routes.property(data.data.slug, data.data.firstPropertyId))
+        } else {
+          router.push(routes.workspace(data.data.slug))
+        }
       }
     } catch {
       setFormError(t('form.failed'))
@@ -664,13 +685,26 @@ function WorkspaceFormModal({
   onSubmit,
 }: WorkspaceFormModalProps) {
   const t = useTranslations('workspaces')
-  const slugInput = React.useRef<HTMLInputElement>(null)
+  const locale = useLocale()
+  const propertyTypeOptions = React.useMemo(() => getPropertyTypeOptions(locale), [locale])
   const [uploadError, setUploadError] = React.useState('')
   const [logoUploading, setLogoUploading] = React.useState(false)
   const uploadProblem = useUploadProblemText()
 
+  const canSubmitCreate =
+    form.name.trim().length >= 2 &&
+    Boolean(form.provinceCode) &&
+    Boolean(form.wardCode) &&
+    form.address.trim().length >= 5 &&
+    form.phone.trim().length >= 8
+
   return (
-    <Modal isOpen={open} onClose={onClose} size="lg" title={editing ? t('form.editTitle') : t('form.createTitle')}>
+    <Modal
+      isOpen={open}
+      onClose={onClose}
+      size="lg"
+      title={editing ? t('form.editTitle') : 'Tạo khách sạn & doanh nghiệp của bạn'}
+    >
       <form
         onSubmit={onSubmit}
         onChange={() => setUploadError('')}
@@ -683,196 +717,212 @@ function WorkspaceFormModal({
             </div>
             <div>
               <h2 className="text-base font-bold text-fg">
-                {editing ? t('form.editTitle') : t('form.createTitle')}
+                {editing ? t('form.editTitle') : 'Bắt đầu với khách sạn của bạn'}
               </h2>
-              {!editing && <p className="text-xs text-muted">{t('form.createLead')}</p>}
+              {!editing && (
+                <p className="text-xs text-muted">
+                  Chỉ cần điền 1 biểu mẫu duy nhất — hệ thống sẽ tự tạo Doanh nghiệp của bạn cùng tên.
+                </p>
+              )}
             </div>
           </div>
         </ModalHeader>
 
-        <ModalBody className="space-y-5">
+        <ModalBody className="space-y-4">
           {(error || uploadError) && (
             <Alert variant="destructive">
               <AlertDescription>{error || uploadError}</AlertDescription>
             </Alert>
           )}
 
-          {/* Nhóm 1: Thương hiệu & Logo */}
-          <div className="p-4 rounded-xl bg-raised/50 border border-line space-y-4">
-            <div className="flex items-center gap-4">
-              <div className="relative flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-dashed border-line bg-panel shadow-2xs">
-                {form.logo ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={form.logo} alt={t('form.logoAlt')} className="h-full w-full object-cover" />
-                ) : (
-                  <Building2 className="h-6 w-6 text-muted" aria-hidden="true" />
-                )}
-              </div>
-              <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <label
-                    htmlFor="workspace-logo"
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-panel hover:bg-raised px-3 h-8 text-xs font-semibold text-fg cursor-pointer transition-colors"
-                  >
-                    <Upload className="w-3.5 h-3.5 text-muted" />
-                    <span>{logoUploading ? t('form.logoUploading') : t('form.logoUpload')}</span>
-                  </label>
-                  <input
-                    id="workspace-logo"
-                    type="file"
-                    accept="image/png,image/jpeg,image/webp"
-                    className="sr-only"
-                    disabled={logoUploading}
-                    onChange={async (e) => {
-                      const file = e.target.files?.[0]
-                      e.target.value = ''
-                      if (!file) return
-                      setUploadError('')
-                      setLogoUploading(true)
-                      try {
-                        const url = await uploadPhoto(file, editing ? { workspaceId: editing.id } : {}, 512)
-                        onFormChange((current) => ({ ...current, logo: url }))
-                      } catch (err) {
-                        setUploadError(uploadProblem(err))
-                      } finally {
-                        setLogoUploading(false)
-                      }
-                    }}
-                  />
-                  {form.logo && (
-                    <button
-                      type="button"
-                      onClick={() => onFormChange({ ...form, logo: null })}
-                      className="rounded-xl px-2.5 h-8 text-xs font-medium text-err hover:bg-err-soft transition-colors"
-                    >
-                      {t('form.logoRemove')}
-                    </button>
-                  )}
-                </div>
-                <p className="mt-1.5 text-[11px] text-muted">{t('form.logoHint')}</p>
-              </div>
+          {!editing ? (
+            <div className="space-y-4">
+              <Input
+                label="Tên khách sạn / cơ sở"
+                required
+                value={form.name}
+                placeholder="VD: Mái Ngói Boutique Hội An"
+                onChange={(e) => onFormChange({ ...form, name: e.target.value })}
+              />
+
+              <Select
+                label="Loại hình"
+                options={propertyTypeOptions}
+                value={form.propertyType}
+                onChange={(e) =>
+                  onFormChange({ ...form, propertyType: e.target.value as PropertyTypeValue })
+                }
+              />
+
+              <ProvinceWardFields
+                value={{ provinceCode: form.provinceCode, wardCode: form.wardCode }}
+                onChange={(place) => onFormChange({ ...form, ...place })}
+                required
+                wardRequired
+                className="grid grid-cols-1 md:grid-cols-2 gap-3.5"
+              />
+
+              <Input
+                label="Địa chỉ cụ thể"
+                required
+                value={form.address}
+                placeholder="VD: 12 Trần Phú"
+                icon={<MapPin className="w-3.5 h-3.5" />}
+                onChange={(e) => onFormChange({ ...form, address: e.target.value })}
+              />
+
+              <Input
+                label="Số điện thoại liên hệ"
+                required
+                value={form.phone}
+                placeholder="VD: 0905123456"
+                icon={<Phone className="w-3.5 h-3.5" />}
+                onChange={(e) => onFormChange({ ...form, phone: e.target.value })}
+              />
             </div>
-
-            <Input
-              label={t('form.name')}
-              required
-              value={form.name}
-              placeholder={t('form.namePlaceholder')}
-              onChange={(e) =>
-                onFormChange({
-                  ...form,
-                  name: e.target.value,
-                  ...onNameTyped(e.target.value, form, SLUG_MAX),
-                })
-              }
-            />
-
-            {!editing && (
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between gap-3">
-                  <label htmlFor="workspace-slug" className="block text-small font-medium text-fg">
-                    {t('form.shortName')}
-                  </label>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      slugInput.current?.focus()
-                      slugInput.current?.select()
-                    }}
-                    className="text-xs font-medium text-acc hover:underline rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-acc"
-                  >
-                    {t('form.shortNameEdit')}
-                  </button>
-                </div>
-                <Input
-                  id="workspace-slug"
-                  ref={slugInput}
-                  value={form.slug}
-                  placeholder="an-nam-boutique"
-                  onChange={(e) => onFormChange({ ...form, ...onSlugTyped(e.target.value, SLUG_MAX) })}
-                  onBlur={() => onFormChange({ ...form, slug: finishSlugInput(form.slug) })}
-                />
-                <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-panel border border-line text-xs">
-                  <Sparkles className="w-3.5 h-3.5 text-primary shrink-0" />
-                  <span className="text-muted">Đường dẫn quản trị:</span>
-                  <span className="font-mono font-medium text-fg truncate">
-                    /workspace/{form.slug || 'ten-workspace'}
-                  </span>
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* Nhóm 2: Loại hình kinh doanh */}
-          <fieldset className="space-y-2">
-            <legend className="text-small font-medium text-fg mb-1.5">{t('form.businessType')}</legend>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-              {BUSINESS_TYPES.map((value) => {
-                const Icon = BUSINESS_TYPE_ICONS[value]
-                const active = form.businessType === value
-                return (
-                  <label
-                    key={value}
-                    className={cn(
-                      'flex items-center gap-2.5 rounded-xl border px-3.5 py-2.5 cursor-pointer transition-all',
-                      active
-                        ? 'bg-acc-soft border-acc/50 text-acc shadow-2xs font-semibold'
-                        : 'bg-raised/40 border-line text-fg/85 hover:bg-raised hover:border-fg/20'
+          ) : (
+            <>
+              {/* Nhóm 1: Thương hiệu & Logo */}
+              <div className="p-4 rounded-xl bg-raised/50 border border-line space-y-4">
+                <div className="flex items-center gap-4">
+                  <div className="relative flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-dashed border-line bg-panel shadow-2xs">
+                    {form.logo ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={form.logo} alt={t('form.logoAlt')} className="h-full w-full object-cover" />
+                    ) : (
+                      <Building2 className="h-6 w-6 text-muted" aria-hidden="true" />
                     )}
-                  >
-                    <input
-                      type="radio"
-                      name="business-type"
-                      value={value}
-                      checked={active}
-                      onChange={() => onFormChange({ ...form, businessType: value })}
-                      className="sr-only"
-                    />
-                    <Icon className={cn('w-4 h-4 shrink-0', active ? 'text-acc' : 'text-muted')} />
-                    <span className="text-xs sm:text-small truncate">{t(`form.businessTypes.${value}`)}</span>
-                  </label>
-                )
-              })}
-            </div>
-          </fieldset>
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <label
+                        htmlFor="workspace-logo"
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-panel hover:bg-raised px-3 h-8 text-xs font-semibold text-fg cursor-pointer transition-colors"
+                      >
+                        <Upload className="w-3.5 h-3.5 text-muted" />
+                        <span>{logoUploading ? t('form.logoUploading') : t('form.logoUpload')}</span>
+                      </label>
+                      <input
+                        id="workspace-logo"
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp"
+                        className="sr-only"
+                        disabled={logoUploading}
+                        onChange={async (e) => {
+                          const file = e.target.files?.[0]
+                          e.target.value = ''
+                          if (!file) return
+                          setUploadError('')
+                          setLogoUploading(true)
+                          try {
+                            const url = await uploadPhoto(file, { workspaceId: editing.id }, 512)
+                            onFormChange((current) => ({ ...current, logo: url }))
+                          } catch (err) {
+                            setUploadError(uploadProblem(err))
+                          } finally {
+                            setLogoUploading(false)
+                          }
+                        }}
+                      />
+                      {form.logo && (
+                        <button
+                          type="button"
+                          onClick={() => onFormChange({ ...form, logo: null })}
+                          className="rounded-xl px-2.5 h-8 text-xs font-medium text-err hover:bg-err-soft transition-colors"
+                        >
+                          {t('form.logoRemove')}
+                        </button>
+                      )}
+                    </div>
+                    <p className="mt-1.5 text-[11px] text-muted">{t('form.logoHint')}</p>
+                  </div>
+                </div>
 
-          {/* Nhóm 3: Tiền tệ, Múi giờ & Mô tả */}
-          <div className="p-4 rounded-xl bg-raised/50 border border-line space-y-4">
-            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted">
-              <Globe className="w-3.5 h-3.5 text-primary" />
-              <span>Khu vực & Mô tả</span>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-              <Select
-                label={t('form.currency')}
-                options={CURRENCIES.map((value) => ({ value, label: t(`form.currencies.${value}`) }))}
-                value={form.currency}
-                onChange={(e) => onFormChange({ ...form, currency: e.target.value })}
-              />
-              <Select
-                label={t('form.timezone')}
-                options={TIMEZONES.map(({ value, key }) => ({ value, label: t(`form.timezones.${key}`) }))}
-                value={form.timezone}
-                onChange={(e) => onFormChange({ ...form, timezone: e.target.value })}
-              />
-            </div>
+                <Input
+                  label={t('form.name')}
+                  required
+                  value={form.name}
+                  placeholder={t('form.namePlaceholder')}
+                  onChange={(e) => onFormChange({ ...form, name: e.target.value })}
+                />
+              </div>
 
-            <Textarea
-              label={t('form.description')}
-              rows={2}
-              value={form.description}
-              placeholder={t('form.descriptionPlaceholder')}
-              onChange={(e) => onFormChange({ ...form, description: e.target.value.slice(0, 500) })}
-            />
-          </div>
+              {/* Nhóm 2: Loại hình kinh doanh */}
+              <fieldset className="space-y-2">
+                <legend className="text-small font-medium text-fg mb-1.5">{t('form.businessType')}</legend>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  {BUSINESS_TYPES.map((value) => {
+                    const Icon = BUSINESS_TYPE_ICONS[value]
+                    const active = form.businessType === value
+                    return (
+                      <label
+                        key={value}
+                        className={cn(
+                          'flex items-center gap-2.5 rounded-xl border px-3.5 py-2.5 cursor-pointer transition-all',
+                          active
+                            ? 'bg-acc-soft border-acc/50 text-acc shadow-2xs font-semibold'
+                            : 'bg-raised/40 border-line text-fg/85 hover:bg-raised hover:border-fg/20'
+                        )}
+                      >
+                        <input
+                          type="radio"
+                          name="business-type"
+                          value={value}
+                          checked={active}
+                          onChange={() => onFormChange({ ...form, businessType: value })}
+                          className="sr-only"
+                        />
+                        <Icon className={cn('w-4 h-4 shrink-0', active ? 'text-acc' : 'text-muted')} />
+                        <span className="text-xs sm:text-small truncate">{t(`form.businessTypes.${value}`)}</span>
+                      </label>
+                    )
+                  })}
+                </div>
+              </fieldset>
+
+              {/* Nhóm 3: Tiền tệ, Múi giờ & Mô tả */}
+              <div className="p-4 rounded-xl bg-raised/50 border border-line space-y-4">
+                <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted">
+                  <Globe className="w-3.5 h-3.5 text-primary" />
+                  <span>Khu vực & Mô tả</span>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  <Select
+                    label={t('form.currency')}
+                    options={CURRENCIES.map((value) => ({ value, label: t(`form.currencies.${value}`) }))}
+                    value={form.currency}
+                    onChange={(e) => onFormChange({ ...form, currency: e.target.value })}
+                  />
+                  <Select
+                    label={t('form.timezone')}
+                    options={TIMEZONES.map(({ value, key }) => ({ value, label: t(`form.timezones.${key}`) }))}
+                    value={form.timezone}
+                    onChange={(e) => onFormChange({ ...form, timezone: e.target.value })}
+                  />
+                </div>
+
+                <Textarea
+                  label={t('form.description')}
+                  rows={2}
+                  value={form.description}
+                  placeholder={t('form.descriptionPlaceholder')}
+                  onChange={(e) => onFormChange({ ...form, description: e.target.value.slice(0, 500) })}
+                />
+              </div>
+            </>
+          )}
         </ModalBody>
 
         <ModalFooter>
           <Button type="button" variant="outline" onClick={onClose}>
             {t('form.cancel')}
           </Button>
-          <Button type="submit" isLoading={saving} disabled={!form.name.trim()}>
-            {editing ? t('form.editSubmit') : t('form.createSubmit')}
+          <Button
+            type="submit"
+            isLoading={saving}
+            disabled={editing ? !form.name.trim() : !canSubmitCreate}
+          >
+            {editing ? t('form.editSubmit') : 'Tạo khách sạn ngay'}
           </Button>
         </ModalFooter>
       </form>

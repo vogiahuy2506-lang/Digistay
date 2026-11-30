@@ -984,5 +984,9 @@
   "Lỗi tải thông tin giấy tờ": "Failed to load guest identity information",
   "Không có quyền cập nhật thông tin khách": "You do not have permission to update guest information",
   "Chỉ có thể cập nhật giấy tờ cho đơn đang chờ, đã xác nhận hoặc đang lưu trú": "Identity documents can only be updated for pending, confirmed, or checked-in bookings",
-  "Lỗi cập nhật thông tin giấy tờ khách": "Failed to update guest identity information"
+  "Lỗi cập nhật thông tin giấy tờ khách": "Failed to update guest identity information",
+  "Tên doanh nghiệp phải có ít nhất 2 ký tự": "Business name must be at least 2 characters",
+  "Tên doanh nghiệp không được quá 100 ký tự": "Business name must be at most 100 characters",
+  "Vui lòng chọn phường/xã": "Please select a ward/commune",
+  "Số điện thoại quá dài": "Phone number is too long"
 }

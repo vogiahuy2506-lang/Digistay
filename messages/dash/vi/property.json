@@ -53,9 +53,9 @@
     "description": "Quản lý khách sạn, homestay, resort của bạn",
     "add": "Thêm cơ sở mới",
     "noWorkspace": {
-      "title": "Vui lòng chọn Workspace",
-      "text": "Bạn cần chọn một workspace để xem và quản lý cơ sở kinh doanh.",
-      "action": "Chuyển đến Workspace"
+      "title": "Vui lòng chọn Doanh nghiệp",
+      "text": "Bạn cần chọn một doanh nghiệp để xem và quản lý cơ sở kinh doanh.",
+      "action": "Chuyển đến Doanh nghiệp"
     },
     "empty": {
       "title": "Chưa có cơ sở nào",

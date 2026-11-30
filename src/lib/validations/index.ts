@@ -51,8 +51,10 @@ export const updateProfileSchema = z.object({
 const workspaceDomain = z.string().url('Domain không hợp lệ').or(z.literal('')).nullish()
 const workspaceLogo = z.string().url('Logo phải là URL hợp lệ').or(z.literal('')).nullish()
 
+export const propertyTypeEnum = z.enum(['HOTEL', 'HOMESTAY', 'RESORT', 'RESTAURANT', 'VILLA', 'MOTEL', 'OTHER'])
+
 export const createWorkspaceSchema = z.object({
-  name: z.string().min(2, 'Tên workspace phải có ít nhất 2 ký tự').max(100, 'Tên workspace không được quá 100 ký tự'),
+  name: z.string().min(2, 'Tên doanh nghiệp phải có ít nhất 2 ký tự').max(100, 'Tên doanh nghiệp không được quá 100 ký tự'),
   description: z.string().max(500, 'Mô tả không được quá 500 ký tự').optional(),
   domain: workspaceDomain,
   slug: z.string().min(2, 'Tên rút gọn phải có ít nhất 2 ký tự').max(100, 'Tên rút gọn không được quá 100 ký tự').regex(/^[a-z0-9-]+$/, 'Tên rút gọn chỉ chứa chữ thường, số và dấu gạch ngang').optional(),
@@ -60,6 +62,15 @@ export const createWorkspaceSchema = z.object({
   currency: z.string().max(10).optional(),
   timezone: z.string().max(50).optional(),
   logo: workspaceLogo,
+  firstProperty: z
+    .object({
+      type: propertyTypeEnum.default('HOTEL'),
+      provinceCode: z.string().min(1, 'Vui lòng chọn tỉnh/thành phố'),
+      wardCode: z.string().min(1, 'Vui lòng chọn phường/xã'),
+      address: z.string().min(5, 'Địa chỉ phải có ít nhất 5 ký tự'),
+      phone: z.string().min(8, 'Số điện thoại không hợp lệ').max(20, 'Số điện thoại quá dài'),
+    })
+    .optional(),
 })
 
 export const updateWorkspaceSchema = z.object({
@@ -75,9 +86,6 @@ export const updateWorkspaceSchema = z.object({
 })
 
 // Invitation validations: src/lib/members/grant.ts (inviteMemberSchema)
-
-// Property Validations
-export const propertyTypeEnum = z.enum(['HOTEL', 'HOMESTAY', 'RESORT', 'RESTAURANT', 'VILLA', 'MOTEL', 'OTHER'])
 
 /**
  * A property's province and ward (src/lib/vn-admin/location.ts): codes from

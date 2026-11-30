@@ -24,6 +24,6 @@ describe('the workspace schemas', () => {
     if (!result.success) expect(validationMessage(result.error)).toBe('Dữ liệu không hợp lệ')
 
     const short = createWorkspaceSchema.safeParse({ name: 'Q' })
-    if (!short.success) expect(validationMessage(short.error)).toBe('Tên workspace phải có ít nhất 2 ký tự')
+    if (!short.success) expect(validationMessage(short.error)).toBe('Tên doanh nghiệp phải có ít nhất 2 ký tự')
   })
 })

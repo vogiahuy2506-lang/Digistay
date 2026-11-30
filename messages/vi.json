@@ -1160,10 +1160,10 @@
     }
   },
   "workspaces": {
-    "title": "Workspace của bạn",
-    "lead": "Mỗi workspace là một chuỗi khách sạn: cơ sở, đặt phòng, nhân sự và website.",
-    "create": "Tạo workspace",
-    "search": "Tìm workspace",
+    "title": "Doanh nghiệp của bạn",
+    "lead": "Mỗi doanh nghiệp quản lý một khách sạn hoặc chuỗi cơ sở: phòng, đặt phòng, nhân sự và website.",
+    "create": "Thêm khách sạn / doanh nghiệp",
+    "search": "Tìm doanh nghiệp",
     "searchPlaceholder": "Tìm theo tên hoặc tên rút gọn",
     "filter": {
       "all": "Tất cả",
@@ -1171,7 +1171,7 @@
       "invited": "Được mời"
     },
     "open": "Mở",
-    "allWorkspaces": "Tất cả workspace",
+    "allWorkspaces": "Tất cả doanh nghiệp",
     "properties": "{count} cơ sở",
     "members": "{count} thành viên",
     "owner": "Chủ sở hữu",
@@ -1182,23 +1182,23 @@
       "USER": "Nhân viên"
     },
     "empty": {
-      "title": "Chưa có workspace nào",
-      "text": "Tạo workspace đầu tiên, rồi thêm cơ sở và mời nhân viên vào.",
-      "action": "Tạo workspace đầu tiên"
+      "title": "Chưa có doanh nghiệp nào",
+      "text": "Tạo khách sạn đầu tiên để bắt đầu quản lý phòng, đặt phòng và nhận đơn trực tuyến.",
+      "action": "Tạo khách sạn đầu tiên"
     },
     "noMatch": {
-      "title": "Không có workspace nào khớp",
-      "text": "Thử từ khoá khác, hoặc tạo một workspace mới."
+      "title": "Không có doanh nghiệp nào khớp",
+      "text": "Thử từ khoá khác, hoặc tạo một doanh nghiệp mới."
     },
     "emptyOwned": {
-      "title": "Bạn chưa sở hữu workspace nào",
-      "text": "Tạo một workspace cho cơ sở hoặc chuỗi của bạn, rồi thêm cơ sở và mời nhân viên vào."
+      "title": "Bạn chưa sở hữu doanh nghiệp nào",
+      "text": "Tạo khách sạn đầu tiên cho doanh nghiệp hoặc chuỗi của bạn."
     },
     "emptyInvited": {
       "title": "Không có lời mời nào",
-      "text": "Khi có người mời bạn vào workspace của họ, lời mời sẽ hiện ở trang này.",
-      "pendingTitle": "Bạn chưa vào workspace nào được mời",
-      "pending": "{count} lời mời đang chờ bạn ở phía trên: chấp nhận để vào workspace đó."
+      "text": "Khi có người mời bạn vào doanh nghiệp của họ, lời mời sẽ hiện ở trang này.",
+      "pendingTitle": "Bạn chưa vào doanh nghiệp nào được mời",
+      "pending": "{count} lời mời đang chờ bạn ở phía trên: chấp nhận để vào doanh nghiệp đó."
     },
     "invitations": {
       "title": "Lời mời đang chờ bạn",
@@ -1217,10 +1217,10 @@
       "declineConfirm": "Từ chối lời mời"
     },
     "form": {
-      "createTitle": "Tạo workspace mới",
+      "createTitle": "Tạo doanh nghiệp mới",
       "createLead": "Một môi trường vận hành riêng cho cơ sở hoặc chuỗi của bạn.",
-      "editTitle": "Chỉnh sửa workspace",
-      "name": "Tên workspace",
+      "editTitle": "Chỉnh sửa doanh nghiệp",
+      "name": "Tên doanh nghiệp",
       "namePlaceholder": "VD: An Nam Boutique Hotel",
       "shortName": "Tên rút gọn",
       "shortNameHint": "Địa chỉ trang quản lý: …/workspace/{slug} — chữ thường, không dấu, không khoảng trắng. Không đổi được sau khi tạo.",
@@ -1235,15 +1235,15 @@
       "logoUpload": "Tải logo lên",
       "logoRemove": "Xoá logo",
       "logoHint": "PNG, JPG hoặc WebP. Ảnh vuông khoảng 512×512 px là đẹp nhất.",
-      "logoAlt": "Logo workspace",
+      "logoAlt": "Logo doanh nghiệp",
       "description": "Mô tả",
-      "descriptionPlaceholder": "Ghi chú nội bộ về workspace này",
+      "descriptionPlaceholder": "Ghi chú nội bộ về doanh nghiệp này",
       "currency": "Tiền tệ",
       "timezone": "Múi giờ vận hành",
       "cancel": "Huỷ",
-      "createSubmit": "Tạo workspace",
+      "createSubmit": "Tạo doanh nghiệp",
       "editSubmit": "Lưu thay đổi",
-      "failed": "Không lưu được workspace. Kiểm tra lại thông tin rồi thử lại.",
+      "failed": "Không lưu được thông tin. Kiểm tra lại thông tin rồi thử lại.",
       "currencies": {
         "VND": "VND (₫) — Đồng Việt Nam",
         "USD": "USD ($) — Đô la Mỹ",
@@ -1258,18 +1258,18 @@
     },
     "actions": {
       "edit": "Chỉnh sửa",
-      "delete": "Xoá workspace",
-      "deleteConfirm": "Xoá workspace “{name}”? Toàn bộ cơ sở và thành viên sẽ mất vĩnh viễn.",
-      "leave": "Rời workspace"
+      "delete": "Xoá doanh nghiệp",
+      "deleteConfirm": "Xoá doanh nghiệp “{name}”? Toàn bộ cơ sở và thành viên sẽ mất vĩnh viễn.",
+      "leave": "Rời doanh nghiệp"
     },
     "current": "Đang chọn",
     "planLocked": "Bị khoá",
-    "planLockedNote": "Tài khoản của bạn trong workspace này đang bị khoá vì workspace dùng vượt giới hạn gói. Liên hệ chủ workspace.",
-    "disabledNote": "Quản trị viên đã tạm khoá tài khoản của bạn trong workspace này. Liên hệ chủ workspace để được mở lại.",
+    "planLockedNote": "Tài khoản của bạn trong doanh nghiệp này đang bị khoá vì dùng vượt giới hạn gói. Liên hệ chủ doanh nghiệp.",
+    "disabledNote": "Quản trị viên đã tạm khoá tài khoản của bạn trong doanh nghiệp này. Liên hệ chủ doanh nghiệp để được mở lại.",
     "leave": {
       "title": "Rời “{name}”?",
-      "text": "Bạn sẽ không vào được workspace này nữa. Muốn quay lại, bạn cần được mời lại.",
-      "confirm": "Rời workspace",
+      "text": "Bạn sẽ không vào được doanh nghiệp này nữa. Muốn quay lại, bạn cần được mời lại.",
+      "confirm": "Rời doanh nghiệp",
       "done": "Đã rời {name}"
     }
   },
@@ -1277,7 +1277,7 @@
     "title": "Cơ sở của bạn",
     "lead": "Mỗi cơ sở là một khách sạn riêng: phòng, đặt phòng và website.",
     "customize": "Tuỳ chỉnh",
-    "customizeLabel": "Tuỳ chỉnh workspace này: thành viên và thông tin chung",
+    "customizeLabel": "Tuỳ chỉnh doanh nghiệp này: thành viên và thông tin chung",
     "members": "Thành viên",
     "addProperty": "Thêm cơ sở",
     "search": "Tìm cơ sở",

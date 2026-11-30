@@ -4,6 +4,7 @@ import { auth } from '@/lib/auth'
 import { createWorkspaceSchema, validationMessage } from '@/lib/validations'
 import { generateSlug } from '@/lib/utils'
 import { inheritedOrTrialFields } from '@/lib/billing/subscription'
+import { locationColumns, resolveLocation } from '@/lib/vn-admin/location'
 
 export async function GET() {
   try {
@@ -109,7 +110,22 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    const { name, description, domain, slug: customSlug, businessType, currency, timezone, logo } = validation.data
+    const { name, description, domain, slug: customSlug, businessType, currency, timezone, logo, firstProperty } = validation.data
+
+    // Validate first property location before creating anything
+    let resolvedPlace: ReturnType<typeof resolveLocation> | null = null
+    if (firstProperty) {
+      resolvedPlace = resolveLocation({
+        provinceCode: firstProperty.provinceCode,
+        wardCode: firstProperty.wardCode,
+      })
+      if (!resolvedPlace.ok || !resolvedPlace.location) {
+        return NextResponse.json(
+          { success: false, error: resolvedPlace.ok ? 'Vui lòng chọn tỉnh/thành phố' : resolvedPlace.error },
+          { status: 400 }
+        )
+      }
+    }
 
     // Generate slug from name or use custom slug
     const baseSlug = customSlug || generateSlug(name)
@@ -123,52 +139,100 @@ export async function POST(request: NextRequest) {
       counter++
     }
 
+    // Also prepare unique slug/subdomain for the first property when creating together
+    let propSlug = baseSlug
+    let propSubdomain = baseSlug
+    if (firstProperty) {
+      let pCounter = 1
+      while (
+        (await prismaWithDeleted.property.findUnique({ where: { slug: propSlug } })) ||
+        (await prismaWithDeleted.property.findUnique({ where: { subdomain: propSubdomain } }))
+      ) {
+        propSlug = `${baseSlug}-${pCounter}`
+        propSubdomain = `${baseSlug}-${pCounter}`
+        pCounter++
+      }
+    }
+
     // Prepare settings from additional fields
     const settings: Record<string, unknown> = {}
     if (businessType) settings.businessType = businessType
-    if (currency) settings.currency = currency
-    if (timezone) settings.timezone = timezone
+    else if (firstProperty) {
+      settings.businessType =
+        firstProperty.type === 'RESORT'
+          ? 'resort'
+          : firstProperty.type === 'HOMESTAY'
+            ? 'homestay'
+            : 'boutique_hotel'
+    }
+    settings.currency = currency || 'VND'
+    settings.timezone = timezone || 'GMT+07:00'
 
-    // Create workspace
-    const workspace = await prisma.workspace.create({
-      data: {
-        name,
-        slug,
-        description,
-        domain: domain || null,
-        logo: logo || null,
-        ownerId: session.user.id,
-        settings: Object.keys(settings).length > 0 ? (settings as any) : undefined,
-        // Inherits the owner's active plan if available, or starts a trial
-        subscription: { create: await inheritedOrTrialFields(session.user.id, prisma) },
-      },
-      include: {
-        owner: {
-          select: {
-            id: true,
-            name: true,
-            email: true,
-            image: true,
-          },
+    const subscriptionFields = await inheritedOrTrialFields(session.user.id, prisma)
+
+    // Create workspace (and first property atomically when provided)
+    const { workspace, createdProperty } = await prisma.$transaction(async (tx) => {
+      const ws = await tx.workspace.create({
+        data: {
+          name,
+          slug,
+          description,
+          domain: domain || null,
+          logo: logo || null,
+          ownerId: session.user.id,
+          settings: settings as any,
+          // Inherits the owner's active plan if available, or starts a trial
+          subscription: { create: subscriptionFields },
         },
-        members: {
-          include: {
-            user: {
-              select: {
-                id: true,
-                name: true,
-                email: true,
-                image: true,
+        include: {
+          owner: {
+            select: {
+              id: true,
+              name: true,
+              email: true,
+              image: true,
+            },
+          },
+          members: {
+            include: {
+              user: {
+                select: {
+                  id: true,
+                  name: true,
+                  email: true,
+                  image: true,
+                },
               },
             },
           },
         },
-      },
+      })
+
+      let prop = null
+      if (firstProperty && resolvedPlace?.location) {
+        prop = await tx.property.create({
+          data: {
+            workspaceId: ws.id,
+            name,
+            type: firstProperty.type,
+            address: firstProperty.address,
+            phone: firstProperty.phone,
+            ...locationColumns(resolvedPlace.location),
+            slug: propSlug,
+            subdomain: propSubdomain,
+          },
+        })
+      }
+
+      return { workspace: ws, createdProperty: prop }
     })
 
     return NextResponse.json({
       success: true,
-      data: workspace,
+      data: {
+        ...workspace,
+        ...(createdProperty ? { firstPropertyId: createdProperty.id } : {}),
+      },
       message: 'Tạo workspace thành công',
     })
   } catch (error) {

@@ -44,15 +44,9 @@ import {
   CheckCircle2,
 } from 'lucide-react'
 
-const PROPERTY_TYPES = [
-  { value: 'HOTEL', label: 'Khách sạn tiêu chuẩn (Hotel)' },
-  { value: 'RESORT', label: 'Khu nghỉ dưỡng (Resort)' },
-  { value: 'HOMESTAY', label: 'Nhà dân bản địa (Homestay)' },
-  { value: 'VILLA', label: 'Biệt thự nghỉ dưỡng (Villa)' },
-  { value: 'APARTMENT', label: 'Căn hộ dịch vụ (Apartment)' },
-  { value: 'HOSTEL', label: 'Nhà nghỉ / Ký túc xá (Hostel / Motel)' },
-  { value: 'BOUTIQUE', label: 'Khách sạn phong cách (Boutique Hotel)' },
-]
+import { getPropertyTypeOptions } from '@/lib/properties/property-types'
+
+const PROPERTY_TYPES = getPropertyTypeOptions('vi')
 
 const STAR_OPTIONS = [
   { value: '0', label: 'Không xếp hạng sao / Tiêu chuẩn tự do' },

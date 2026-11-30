@@ -89,11 +89,11 @@
   "banner": {
     "trial": "Bạn đang dùng thử Digistay, còn {days} ngày.",
     "active": "Gói {plan} hết hạn sau {days} ngày.",
-    "grace": "Gói đã hết hạn ngày {date}. Còn {days} ngày trước khi workspace chuyển sang chỉ xem.",
-    "locked": "Workspace đang ở chế độ chỉ xem vì gói đã hết hạn; website tạm ngừng nhận đặt phòng online.",
+    "grace": "Gói đã hết hạn ngày {date}. Còn {days} ngày trước khi doanh nghiệp chuyển sang chỉ xem.",
+    "locked": "Doanh nghiệp đang ở chế độ chỉ xem vì gói đã hết hạn; website tạm ngừng nhận đặt phòng online.",
     "choose": "Chọn gói",
     "renew": "Gia hạn",
-    "askOwner": "Liên hệ chủ workspace để gia hạn.",
+    "askOwner": "Liên hệ chủ doanh nghiệp để gia hạn.",
     "overGrace": "Vượt giới hạn gói: {what}. Từ {date}, phần vượt sẽ bị khoá (mới nhất trước) nếu chưa giảm bớt hoặc nâng cấp gói.",
     "overLocked": "Đang khoá vì vượt giới hạn gói: {what}. Dữ liệu vẫn giữ nguyên; nâng cấp gói hoặc giảm bớt để mở lại.",
     "overKinds": {
@@ -107,13 +107,13 @@
       "members": "{count} tài khoản nhân viên"
     },
     "viewPlan": "Xem gói",
-    "askOwnerPlan": "Liên hệ chủ workspace."
+    "askOwnerPlan": "Liên hệ chủ doanh nghiệp."
   },
   "start": {
-    "title": "Chọn workspace để mua gói",
-    "lead": "Gói gắn với một workspace (một chuỗi khách sạn). Chọn workspace bạn muốn thanh toán.",
-    "none": "Bạn chưa có workspace nào mà bạn là chủ hoặc quản trị. Tạo workspace trước, rồi mua gói.",
-    "goWorkspaces": "Đến danh sách workspace"
+    "title": "Chọn doanh nghiệp để mua gói",
+    "lead": "Gói gắn với một doanh nghiệp (một chuỗi khách sạn). Chọn doanh nghiệp bạn muốn thanh toán.",
+    "none": "Bạn chưa có doanh nghiệp nào mà bạn là chủ hoặc quản trị. Tạo khách sạn / doanh nghiệp trước, rồi mua gói.",
+    "goWorkspaces": "Đến danh sách doanh nghiệp"
   },
   "plans": {
     "starter": {
@@ -254,20 +254,20 @@
     "askOwner": "Nhờ chủ workspace nâng cấp gói.",
     "fallbackTitle": "Đã chạm giới hạn của gói",
     "locked": {
-      "title": "Workspace đang chỉ xem vì gói đã hết hạn",
+      "title": "Doanh nghiệp đang chỉ xem vì gói đã hết hạn",
       "text": "Dữ liệu vẫn còn nguyên và xem được, nhưng chưa thay đổi được. Gia hạn để làm việc tiếp ngay.",
       "action": "Gia hạn",
-      "askOwner": "Nhờ chủ workspace gia hạn gói."
+      "askOwner": "Nhờ chủ doanh nghiệp gia hạn gói."
     },
     "propertyLocked": {
-      "title": "Cơ sở này đang bị khoá vì workspace dùng vượt gói",
+      "title": "Cơ sở này đang bị khoá vì doanh nghiệp dùng vượt gói",
       "text": "Dữ liệu vẫn còn nguyên và xem được. Nâng cấp gói hoặc giảm bớt cơ sở để mở lại.",
       "action": "Xem gói"
     }
   },
   "trialWelcome": {
     "title": "Bạn được tặng {days} ngày dùng gói {plan} miễn phí",
-    "lead": "Chào mừng đến với Digistay! Workspace {workspace} được dùng đầy đủ gói {plan} đến ngày {date}, không cần thanh toán trước.",
+    "lead": "Chào mừng đến với Digistay! Doanh nghiệp {workspace} được dùng đầy đủ gói {plan} đến ngày {date}, không cần thanh toán trước.",
     "includesTitle": "Trong thời gian dùng thử, bạn có",
     "includes": {
       "properties": "Tối đa {count} cơ sở",

@@ -33,18 +33,24 @@ import { finishSlugInput, onNameTyped, onSlugTyped } from '@/app/(dashboard)/wor
 import { routes } from '@/lib/utils/routes'
 import { apiError } from '@/lib/i18n/api-errors'
 import { cn } from '@/lib/utils'
+import { PROPERTY_TYPES, type PropertyTypeValue } from '@/lib/properties/property-types'
 
 const SUBDOMAIN_MAX = 50
 
-const PROPERTY_TYPE_OPTIONS = [
-  { value: 'HOTEL', icon: Hotel },
-  { value: 'HOMESTAY', icon: Home },
-  { value: 'RESORT', icon: Palmtree },
-  { value: 'VILLA', icon: Castle },
-  { value: 'MOTEL', icon: BedDouble },
-  { value: 'RESTAURANT', icon: UtensilsCrossed },
-  { value: 'OTHER', icon: Building2 },
-] as const
+const PROPERTY_TYPE_ICONS: Record<PropertyTypeValue, React.ComponentType<{ className?: string }>> = {
+  HOTEL: Hotel,
+  HOMESTAY: Home,
+  RESORT: Palmtree,
+  VILLA: Castle,
+  MOTEL: BedDouble,
+  RESTAURANT: UtensilsCrossed,
+  OTHER: Building2,
+}
+
+const PROPERTY_TYPE_OPTIONS = PROPERTY_TYPES.map((value) => ({
+  value,
+  icon: PROPERTY_TYPE_ICONS[value],
+}))
 
 export interface CreatePropertyFormProps {
   workspaceId: string

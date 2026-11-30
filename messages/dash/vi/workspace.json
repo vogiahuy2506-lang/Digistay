@@ -3,9 +3,9 @@
     "generic": "Đã xảy ra lỗi"
   },
   "noWorkspace": {
-    "title": "Vui lòng chọn Workspace",
-    "goTo": "Chuyển đến Workspace",
-    "hint": "Bạn cần chọn một workspace để xem cài đặt."
+    "title": "Vui lòng chọn Doanh nghiệp",
+    "goTo": "Chuyển đến Doanh nghiệp",
+    "hint": "Bạn cần chọn một doanh nghiệp để xem cài đặt."
   },
   "logo": {
     "upload": "Tải logo lên"
@@ -168,20 +168,20 @@
     },
     "general": {
       "basicInfo": "Thông tin cơ bản",
-      "logo": "Logo Workspace",
+      "logo": "Logo Doanh nghiệp",
       "logoHint": "PNG, JPG hoặc WebP",
-      "name": "Tên Workspace",
+      "name": "Tên Doanh nghiệp",
       "namePlaceholder": "VD: Khách sạn ABC",
       "description": "Mô tả",
-      "descriptionPlaceholder": "Mô tả ngắn về workspace...",
+      "descriptionPlaceholder": "Mô tả ngắn về doanh nghiệp...",
       "regional": "Cài đặt khu vực",
       "timezone": "Múi giờ"
     },
     "notifications": {
       "title": "Cài đặt thông báo",
-      "intro": "Chọn những email hệ thống gửi cho chủ workspace.",
+      "intro": "Chọn những email hệ thống gửi cho chủ doanh nghiệp.",
       "newBookingEmail": "Email báo đặt phòng mới",
-      "newBookingEmailText": "Gửi email cho chủ workspace mỗi khi có đặt phòng mới, kể cả từ website khách sạn.",
+      "newBookingEmailText": "Gửi email cho chủ doanh nghiệp mỗi khi có đặt phòng mới, kể cả từ website khách sạn.",
       "bellNote": "Chuông thông báo trong trang quản lý luôn hiện đặt phòng mới, kể cả khi tắt email.",
       "savedOn": "Đã bật email báo đặt phòng mới.",
       "savedOff": "Đã tắt email báo đặt phòng mới.",
@@ -189,22 +189,22 @@
     },
     "security": {
       "title": "Thông tin bảo mật",
-      "owner": "Chủ sở hữu Workspace",
+      "owner": "Chủ sở hữu Doanh nghiệp",
       "propertyCount": "{count} cơ sở",
-      "delete": "Xóa Workspace",
-      "deleteText": "Khi xóa workspace, toàn bộ dữ liệu bao gồm cơ sở, đặt phòng, và thành viên sẽ bị xóa vĩnh viễn.",
-      "confirmDelete": "Bạn có chắc chắn muốn xóa workspace này? Hành động này không thể hoàn tác.",
+      "delete": "Xóa Doanh nghiệp",
+      "deleteText": "Khi xóa doanh nghiệp, toàn bộ dữ liệu bao gồm cơ sở, đặt phòng, và thành viên sẽ bị xóa vĩnh viễn.",
+      "confirmDelete": "Bạn có chắc chắn muốn xóa doanh nghiệp này? Hành động này không thể hoàn tác.",
       "comingSoon": "Tính năng đang được phát triển"
     }
   },
   "picker": {
     "notFound": {
-      "title": "Không tìm thấy Workspace",
-      "text": "Workspace này không tồn tại hoặc bạn không có quyền truy cập.",
-      "back": "Về danh sách Workspace"
+      "title": "Không tìm thấy Doanh nghiệp",
+      "text": "Doanh nghiệp này không tồn tại hoặc bạn không có quyền truy cập.",
+      "back": "Về danh sách Doanh nghiệp"
     },
     "subtitle": "Chọn cơ sở",
-    "switchWorkspace": "Đổi workspace",
+    "switchWorkspace": "Đổi doanh nghiệp",
     "newProperty": "Tạo cơ sở mới",
     "title": "Chọn cơ sở trong {name}",
     "intro": "Click vào cơ sở để vào trang quản lý phòng, đặt phòng, lịch phòng, báo cáo và website. Mỗi cơ sở có 1 website công khai riêng qua subdomain.",
