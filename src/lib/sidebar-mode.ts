@@ -1,16 +1,10 @@
 import type { NavKey } from '@/components/layout/nav'
 
 export const ADVANCED_MODULE_KEYS = [
-  'services',
   'menu',
-  'coupons',
-  'channels',
-  'leads',
   'blog',
-  'customers',
-  'payments',
+  'leads',
   'cashbook',
-  'reports',
 ] as const
 
 export type AdvancedModuleKey = (typeof ADVANCED_MODULE_KEYS)[number]
@@ -29,12 +23,6 @@ export const ADVANCED_MODULE_META: {
   { key: 'blog', label: 'Bài viết & Tin tức', hint: 'Đăng bài cẩm nang du lịch, tin khuyến mãi lên website.' },
   { key: 'leads', label: 'Khách tiềm năng & Yêu cầu', hint: 'Theo dõi khách gửi form hỏi thông tin trước khi đặt.' },
   { key: 'cashbook', label: 'Sổ quỹ thu chi', hint: 'Theo dõi dòng tiền thu chi tiền mặt và ngân hàng hằng ngày.' },
-  { key: 'services', label: 'Dịch vụ gia tăng', hint: 'Bán thêm đưa đón sân bay, thuê xe, giặt ủi...' },
-  { key: 'coupons', label: 'Khuyến mãi & Mã giảm giá', hint: 'Tạo mã giảm giá cho khách đặt phòng trực tuyến.' },
-  { key: 'channels', label: 'Kênh bán phòng OTA (iCal)', hint: 'Đồng bộ lịch với Airbnb, Booking.com, Agoda Homes.' },
-  { key: 'customers', label: 'Quản lý khách hàng', hint: 'Danh bạ khách đã lưu trú và lịch sử đặt phòng.' },
-  { key: 'payments', label: 'Thanh toán & Đối soát', hint: 'Tra cứu chi tiết các giao dịch thu tiền.' },
-  { key: 'reports', label: 'Báo cáo doanh thu', hint: 'Thống kê doanh thu, công suất phòng theo tháng/năm.' },
 ]
 
 export function parseSidebarMode(settings: unknown): SidebarModePref {
