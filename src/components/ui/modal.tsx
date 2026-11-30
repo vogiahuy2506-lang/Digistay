@@ -1,6 +1,7 @@
 'use client'
 
 import * as React from 'react'
+import { createPortal } from 'react-dom'
 import { motion } from 'framer-motion'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
@@ -57,7 +58,7 @@ export function Modal({ isOpen, onClose, title, description, showHeader = false,
 
   if (!isOpen) return null
 
-  return (
+  const content = (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 md:p-6 overflow-y-auto">
       {/* Backdrop */}
       <motion.div
@@ -98,6 +99,8 @@ export function Modal({ isOpen, onClose, title, description, showHeader = false,
       </motion.div>
     </div>
   )
+
+  return !isTest && typeof document !== 'undefined' ? createPortal(content, document.body) : content
 }
 
 export function ModalHeader({
