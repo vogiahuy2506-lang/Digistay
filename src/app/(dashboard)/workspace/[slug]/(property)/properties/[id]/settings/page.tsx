@@ -134,9 +134,11 @@ export default function PropertySettingsPage() {
     wifiPassword: '',
 
     // Legal
+    legalEntityType: 'ENTERPRISE',
     businessName: '',
     taxCode: '',
     businessLicense: '',
+    securityCertNumber: '',
     invoiceAddress: '',
   })
 
@@ -190,9 +192,11 @@ export default function PropertySettingsPage() {
         wifiName: p.wifiName || '',
         wifiPassword: p.wifiPassword || '',
 
+        legalEntityType: p.legalEntityType === 'HOUSEHOLD' ? 'HOUSEHOLD' : 'ENTERPRISE',
         businessName: p.businessName || '',
         taxCode: p.taxCode || '',
         businessLicense: p.businessLicense || '',
+        securityCertNumber: p.securityCertNumber || '',
         invoiceAddress: p.invoiceAddress || '',
       })
     } catch {
@@ -259,9 +263,11 @@ export default function PropertySettingsPage() {
         wifiName: form.wifiName.trim() || null,
         wifiPassword: form.wifiPassword.trim() || null,
 
+        legalEntityType: form.legalEntityType === 'HOUSEHOLD' ? 'HOUSEHOLD' : 'ENTERPRISE',
         businessName: form.businessName.trim() || null,
         taxCode: form.taxCode.trim() || null,
         businessLicense: form.businessLicense.trim() || null,
+        securityCertNumber: form.securityCertNumber.trim() || null,
         invoiceAddress: form.invoiceAddress.trim() || null,
 
         ...place,
@@ -1012,15 +1018,35 @@ export default function PropertySettingsPage() {
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
+                <div className="p-3.5 rounded-xl border border-amber-500/30 bg-amber-500/10 text-xs text-fg leading-relaxed">
+                  <strong>Lưu ý tuân thủ (Điều 21 Luật Bảo vệ quyền lợi người tiêu dùng 19/2023/QH15):</strong> Tên đơn vị/hộ kinh doanh, Mã số thuế và Địa chỉ đăng ký sẽ được hiển thị công khai tại chân trang website khách sạn để bảo đảm minh bạch với du khách.
+                </div>
+
+                <Select
+                  label="Loại chủ thể kinh doanh"
+                  options={[
+                    { value: 'ENTERPRISE', label: 'Doanh nghiệp (Công ty TNHH / Cổ phần / DNTN)' },
+                    { value: 'HOUSEHOLD', label: 'Hộ kinh doanh cá thể' },
+                  ]}
+                  value={form.legalEntityType}
+                  onChange={(e) => setForm((prev) => ({ ...prev, legalEntityType: e.target.value }))}
+                />
+
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <Input
                     label={
                       <span className="flex items-center">
-                        Tên công ty / Đơn vị chủ quản
-                        <FieldInfo hint="Tên pháp nhân công ty hoặc hộ kinh doanh sở hữu khách sạn (hiển thị trên hóa đơn tài chính)." />
+                        {form.legalEntityType === 'HOUSEHOLD'
+                          ? 'Tên hộ kinh doanh'
+                          : 'Tên công ty / Đơn vị chủ quản'}
+                        <FieldInfo hint="Tên pháp nhân công ty hoặc hộ kinh doanh sở hữu khách sạn (hiển thị trên chân trang website)." />
                       </span>
                     }
-                    placeholder="VD: Công ty TNHH Khách Sạn Biển Xanh"
+                    placeholder={
+                      form.legalEntityType === 'HOUSEHOLD'
+                        ? 'VD: Hộ kinh doanh Mái Ngói Hội An'
+                        : 'VD: Công ty TNHH Khách Sạn Biển Xanh'
+                    }
                     value={form.businessName}
                     onChange={setField('businessName')}
                     maxLength={200}
@@ -1045,7 +1071,7 @@ export default function PropertySettingsPage() {
                     label={
                       <span className="flex items-center">
                         Số Giấy phép kinh doanh (ĐKKD)
-                        <FieldInfo hint="Số giấy chứng nhận đăng ký kinh doanh hoặc giấy phép hoạt động lưu trú du lịch." />
+                        <FieldInfo hint="Số giấy chứng nhận đăng ký kinh doanh hoặc đăng ký hộ kinh doanh." />
                       </span>
                     }
                     placeholder="VD: 01A8012345/ĐKKD"
@@ -1057,16 +1083,29 @@ export default function PropertySettingsPage() {
                   <Input
                     label={
                       <span className="flex items-center">
-                        Địa chỉ đăng ký xuất hóa đơn VAT
-                        <FieldInfo hint="Địa chỉ trụ sở pháp lý của công ty in trên hóa đơn điện tử." />
+                        Số GCN đủ điều kiện an ninh, trật tự
+                        <FieldInfo hint="Số Giấy chứng nhận đủ điều kiện về an ninh, trật tự đối với cơ sở kinh doanh dịch vụ lưu trú (nếu có)." />
                       </span>
                     }
-                    placeholder="VD: Tầng 3, Tòa nhà ABC, Quận 1, TP. Hồ Chí Minh"
-                    value={form.invoiceAddress}
-                    onChange={setField('invoiceAddress')}
-                    maxLength={300}
+                    placeholder="VD: 123/GCN-CAH"
+                    value={form.securityCertNumber}
+                    onChange={setField('securityCertNumber')}
+                    maxLength={100}
                   />
                 </div>
+
+                <Input
+                  label={
+                    <span className="flex items-center">
+                      Địa chỉ đăng ký kinh doanh
+                      <FieldInfo hint="Địa chỉ trụ sở pháp lý hiển thị ở chân trang website." />
+                    </span>
+                  }
+                  placeholder="VD: 12 Trần Phú, Phường Minh An, Hội An"
+                  value={form.invoiceAddress}
+                  onChange={setField('invoiceAddress')}
+                  maxLength={300}
+                />
               </CardContent>
             </Card>
           </div>

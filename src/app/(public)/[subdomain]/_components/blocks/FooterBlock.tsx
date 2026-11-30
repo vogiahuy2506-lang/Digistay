@@ -24,6 +24,24 @@ export function FooterBlock({ property, sections = [] }: Props) {
           <div>
             <p className="font-site text-[28px] leading-9 text-fg">{property.name}</p>
             <p className="mt-3 text-small text-muted">{address}</p>
+            {(property.businessName || property.taxCode || property.businessLicense || property.securityCertNumber) && (
+              <div className="mt-4 space-y-1 text-xs text-muted border-t border-line/60 pt-3">
+                {property.businessName && (
+                  <p className="font-medium text-fg/90">
+                    {property.legalEntityType === 'HOUSEHOLD' ? 'Hộ kinh doanh: ' : 'Đơn vị chủ quản: '}
+                    {property.businessName}
+                  </p>
+                )}
+                {property.taxCode && <p>Mã số thuế: {property.taxCode}</p>}
+                {property.invoiceAddress && property.invoiceAddress !== address && (
+                  <p>Địa chỉ ĐKKD: {property.invoiceAddress}</p>
+                )}
+                {property.businessLicense && <p>Số ĐKKD: {property.businessLicense}</p>}
+                {property.securityCertNumber && (
+                  <p>Số GCN đủ điều kiện ANTT: {property.securityCertNumber}</p>
+                )}
+              </div>
+            )}
           </div>
           <div>
             <p className="text-label uppercase text-muted">{t('blocks.footer.contact')}</p>

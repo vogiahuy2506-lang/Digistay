@@ -161,6 +161,12 @@ export async function loadSiteProps(propertyId: string) {
       checkOutTime: property.checkOutTime,
       latitude: property.latitude,
       longitude: property.longitude,
+      legalEntityType: property.legalEntityType,
+      businessName: property.businessName,
+      taxCode: property.taxCode,
+      businessLicense: property.businessLicense,
+      securityCertNumber: property.securityCertNumber,
+      invoiceAddress: property.invoiceAddress,
       translations: property.translations,
     },
     images: property.images.map((i) => ({

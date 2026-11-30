@@ -160,9 +160,11 @@ export const updatePropertySchema = z.object({
   wifiPassword: z.string().max(100).optional().nullable().or(z.literal('')),
 
   // Business & Legal
+  legalEntityType: z.enum(['ENTERPRISE', 'HOUSEHOLD']).optional().nullable(),
   businessName: z.string().max(200).optional().nullable().or(z.literal('')),
   taxCode: z.string().max(50).optional().nullable().or(z.literal('')),
   businessLicense: z.string().max(100).optional().nullable().or(z.literal('')),
+  securityCertNumber: z.string().max(100).optional().nullable().or(z.literal('')),
   invoiceAddress: z.string().max(300).optional().nullable().or(z.literal('')),
 
   isActive: z.boolean().optional(),

@@ -43,6 +43,12 @@ export interface PublicProperty {
   district: string | null
   country: string
   phone: string | null
+  legalEntityType?: string | null
+  businessName?: string | null
+  taxCode?: string | null
+  businessLicense?: string | null
+  securityCertNumber?: string | null
+  invoiceAddress?: string | null
   hotline?: string | null
   receptionPhone?: string | null
   email: string | null

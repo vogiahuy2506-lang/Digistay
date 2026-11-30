@@ -610,10 +610,12 @@ model Property {
   wifiPassword String?
 
   // Business & Legal
-  businessName    String?
-  taxCode         String?
-  businessLicense String?
-  invoiceAddress  String?
+  legalEntityType    String? @default("ENTERPRISE") // ENTERPRISE | HOUSEHOLD
+  businessName       String?
+  taxCode            String?
+  businessLicense    String?
+  securityCertNumber String?
+  invoiceAddress     String?
 
   // Subdomain
   subdomain String  @unique

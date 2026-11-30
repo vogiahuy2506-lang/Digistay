@@ -56,7 +56,7 @@ import {
   Check, X, ChevronRight, Shield, AlertCircle, Loader2, ExternalLink, RefreshCw, Star,
   LayoutGrid, Hotel, ImageIcon, MapPin, Phone, MousePointer2, Zap, Sparkles,
   FileText, Clock, Undo2, Redo2, Copy, Wand2, ChevronDown, ChevronUp, ConciergeBell, UtensilsCrossed, PanelBottom, History as HistoryIcon,
-  PanelLeftClose, PanelLeftOpen, Moon, Sun
+  PanelLeftClose, PanelLeftOpen, Moon, Sun, AlertTriangle
 } from 'lucide-react'
 import { apiError } from '@/lib/i18n/api-errors'
 import { cn } from '@/lib/utils'
@@ -828,6 +828,10 @@ export default function WebsiteBuilderPage() {
   const [propertyData, setPropertyData] = React.useState<any>(null)
   const [isPublishing, setIsPublishing] = React.useState(false)
   const [isUnpublishModalOpen, setIsUnpublishModalOpen] = React.useState(false)
+  const [isLegalWarningOpen, setIsLegalWarningOpen] = React.useState(false)
+  const isMissingLegalInfo = Boolean(
+    propertyData && (!propertyData.businessName?.trim() || !propertyData.taxCode?.trim())
+  )
   const savedSnapshotRef = React.useRef<string | null>(null)
   // What the site shows (real rooms, prices, photos...), for the preview.
   const [site, setSite] = React.useState<PreviewSite | null>(null)
@@ -1110,6 +1114,10 @@ export default function WebsiteBuilderPage() {
 
   const togglePublish = () => {
     if (!settings) return
+    if (!settings.isPublished && isMissingLegalInfo) {
+      setIsLegalWarningOpen(true)
+      return
+    }
     void handleTogglePublish(!settings.isPublished)
   }
 
@@ -2337,6 +2345,48 @@ export default function WebsiteBuilderPage() {
           >
             {isPublishing ? <Loader2 className="w-4 h-4 animate-spin mr-1.5" /> : null}
             Xác nhận tắt công khai
+          </Button>
+        </ModalFooter>
+      </Modal>
+
+      {/* Pre-publish legal reminder modal (Luật 19/2023/QH15 Điều 21) */}
+      <Modal
+        isOpen={isLegalWarningOpen}
+        onClose={() => setIsLegalWarningOpen(false)}
+        size="md"
+      >
+        <ModalHeader onClose={() => setIsLegalWarningOpen(false)}>
+          <div className="flex items-center gap-2 text-amber-600 dark:text-amber-400">
+            <AlertTriangle className="w-5 h-5" />
+            <span className="font-bold text-fg">Nhắc nhập thông tin pháp lý trước khi xuất bản</span>
+          </div>
+        </ModalHeader>
+        <ModalBody className="text-sm text-fg/85 space-y-2.5">
+          <p>
+            Cơ sở của bạn hiện chưa điền đầy đủ <strong>Tên đơn vị kinh doanh</strong> và <strong>Mã số thuế</strong> trong mục <em>Pháp lý Doanh nghiệp</em>.
+          </p>
+          <p className="text-xs text-muted leading-relaxed">
+            Theo <strong>Điều 21 Luật Bảo vệ quyền lợi người tiêu dùng 19/2023/QH15</strong>, website bán hàng/đặt phòng trực tuyến cần công khai tên đơn vị, mã số thuế và địa chỉ ở chân trang.
+          </p>
+        </ModalBody>
+        <ModalFooter>
+          <Button
+            variant="outline"
+            onClick={async () => {
+              setIsLegalWarningOpen(false)
+              await handleTogglePublish(true)
+            }}
+            disabled={isPublishing}
+          >
+            Vẫn xuất bản
+          </Button>
+          <Button
+            onClick={() => {
+              setIsLegalWarningOpen(false)
+              router.push(`${routes.propertySettings(slug, propertyId)}?tab=legal`)
+            }}
+          >
+            Điền thông tin pháp lý ngay
           </Button>
         </ModalFooter>
       </Modal>
