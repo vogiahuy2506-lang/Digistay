@@ -134,9 +134,14 @@ export function FooterBlock({ property, sections = [] }: Props) {
           )}
         </div>
         <div className="mt-12 flex flex-col gap-3 border-t border-line pt-6 text-xs text-muted sm:flex-row sm:items-center sm:justify-between">
-          <p>
-            © {year} {property.name}
-          </p>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+            <p>
+              © {year} {property.name}
+            </p>
+            <SiteLink path="/chinh-sach-bao-mat" className="underline underline-offset-2 hover:text-fg">
+              Chính sách bảo mật
+            </SiteLink>
+          </div>
           <p className="flex items-center gap-2">
             {t('blocks.footer.poweredBy')}
             <span className="inline-flex items-center gap-1.5 font-semibold text-brand">

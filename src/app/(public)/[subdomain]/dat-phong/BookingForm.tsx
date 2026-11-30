@@ -182,6 +182,7 @@ export function BookingForm({
   }, [wait])
 
   const [ratePackage, setRatePackage] = React.useState<'ROOM_ONLY' | 'WITH_BREAKFAST'>('ROOM_ONLY')
+  const [marketingConsent, setMarketingConsent] = React.useState(false)
   const chosen = services.filter((s) => (qty[s.id] ?? 0) > 0).map((service) => ({ service, quantity: qty[service.id] }))
   const quote = quoteStay({
     rates,
@@ -299,6 +300,7 @@ export function BookingForm({
           numChildren: stay.children,
           services: chosen.map((c) => ({ serviceId: c.service.id, quantity: c.quantity })),
           ratePackage,
+          marketingConsent,
           ...(holdId.current && { holdId: holdId.current }),
           ...(coupon && { couponCode: coupon.code }),
           // The guest's emails come in the page's language.
@@ -753,6 +755,22 @@ export function BookingForm({
           )}
 
           {tried && errorCount > 0 && <p role="alert" className="bg-err-soft px-4 py-3 text-[14px] font-medium text-err">⚠ {tf('summary', { count: errorCount })}</p>}
+
+          <label className="flex items-start gap-2.5 text-[13.5px] leading-[1.5] text-fg/80 cursor-pointer select-none">
+            <input
+              type="checkbox"
+              checked={marketingConsent}
+              onChange={(e) => setMarketingConsent(e.target.checked)}
+              disabled={sending}
+              className="mt-1 h-4 w-4 rounded border-line accent-fg"
+            />
+            <span>
+              {lang === 'en'
+                ? 'I would like to receive promotional offers from the hotel via Email / Zalo (optional).'
+                : 'Tôi muốn nhận thông tin ưu đãi và khuyến mãi từ khách sạn qua Email / Zalo (không bắt buộc).'}
+            </span>
+          </label>
+
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-6">
             <button
               type="submit"
@@ -777,6 +795,26 @@ export function BookingForm({
             </button>
             <p className="max-w-[400px] text-[13px] leading-[1.55] text-muted">{tf('agree')}</p>
           </div>
+
+          <p className="text-[12.5px] leading-[1.6] text-muted">
+            {lang === 'en' ? (
+              <>
+                By submitting this reservation, you acknowledge that {property.name} (Data Controller) and DIGISO (Data Processor) will process your personal data to confirm and manage your stay in accordance with{' '}
+                <SiteLink path="/chinh-sach-bao-mat" className="underline underline-offset-2 text-fg hover:text-acc">
+                  Privacy Policy
+                </SiteLink>{' '}
+                (Law No. 91/2025/QH15 &amp; Decree 356/2025/ND-CP).
+              </>
+            ) : (
+              <>
+                Bằng việc gửi yêu cầu đặt phòng, quý khách xác nhận đã đọc và đồng ý cho {property.name} (Bên kiểm soát dữ liệu) và DIGISO (Bên xử lý dữ liệu) thu thập, xử lý thông tin cá nhân để xác nhận đặt phòng theo{' '}
+                <SiteLink path="/chinh-sach-bao-mat" className="underline underline-offset-2 text-fg hover:text-acc">
+                  Chính sách bảo mật
+                </SiteLink>{' '}
+                (Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15 &amp; Nghị định 356/2025/NĐ-CP).
+              </>
+            )}
+          </p>
         </form>
 
         <div className="hidden lg:block">

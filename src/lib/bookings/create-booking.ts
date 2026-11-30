@@ -78,6 +78,12 @@ export interface NewBooking {
   /** Discount code the guest typed (tasks 41-42): re-checked under a row lock, never trusted. */
   couponCode?: string | null
   ratePackage?: RatePackage
+  privacyConsent?: {
+    consentedAt?: Date
+    version?: string
+    consentText?: string
+    marketingConsent?: boolean
+  }
 }
 
 /** The room type, its rates and the chosen services, or a BookingError. */
@@ -322,6 +328,12 @@ export async function createBooking(input: NewBooking) {
         ...(input.guestBirthDate ? { guestBirthDate: input.guestBirthDate } : {}),
         ...(input.guestGender ? { guestGender: input.guestGender } : {}),
         ...(input.guestAddress ? { guestAddress: input.guestAddress } : {}),
+        ...(input.privacyConsent?.consentedAt ? { privacyConsentAt: input.privacyConsent.consentedAt } : {}),
+        ...(input.privacyConsent?.version ? { privacyPolicyVersion: input.privacyConsent.version } : {}),
+        ...(input.privacyConsent?.consentText ? { privacyConsentText: input.privacyConsent.consentText } : {}),
+        ...(input.privacyConsent?.marketingConsent !== undefined
+          ? { marketingConsent: input.privacyConsent.marketingConsent }
+          : {}),
         checkInDate: input.checkIn,
         checkOutDate: input.checkOut,
         numAdults: input.numAdults,

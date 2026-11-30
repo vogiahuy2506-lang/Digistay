@@ -1118,6 +1118,12 @@ model Booking {
   guestAddress     String?   // Nơi thường trú
   stayGuests       Json?     // Khách cùng phòng: [{ name, idType, idNumber, nationality, birthDate, gender }]
 
+  // Privacy consent evidence (Law 91/2025/QH15 & Decree 356/2025/ND-CP)
+  privacyConsentAt     DateTime?
+  privacyPolicyVersion String?
+  privacyConsentText   String?
+  marketingConsent     Boolean   @default(false)
+
   // Booking details
   checkInDate  DateTime
   checkOutDate DateTime

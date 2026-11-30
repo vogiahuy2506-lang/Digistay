@@ -74,6 +74,10 @@ export interface BookingDetailData {
   vatTaxCode: string | null
   vatAddress: string | null
   vatEmail: string | null
+  privacyConsentAt?: string | null
+  privacyPolicyVersion?: string | null
+  privacyConsentText?: string | null
+  marketingConsent?: boolean
   source: string
   createdAt: string
   /** Extra services chosen by guest or added by staff */
@@ -592,6 +596,29 @@ export function BookingDetailContent({ booking, onChanged }: { booking: BookingD
             {booking.vatTaxCode && <Field label={t('vat.taxCode')}>{booking.vatTaxCode}</Field>}
             {booking.vatAddress && <Field label={t('vat.address')}>{booking.vatAddress}</Field>}
             {booking.vatEmail && <Field label={t('email')}>{booking.vatEmail}</Field>}
+          </dl>
+        </Section>
+      )}
+
+      {(booking.privacyConsentAt || booking.privacyConsentText) && (
+        <Section title="Bằng chứng đồng ý bảo mật dữ liệu (Luật 91/2025/QH15)">
+          <dl>
+            {booking.privacyConsentAt && (
+              <Field label="Thời điểm đồng ý">
+                {new Date(booking.privacyConsentAt).toLocaleString('vi-VN', {
+                  timeZone: 'Asia/Ho_Chi_Minh',
+                })}
+              </Field>
+            )}
+            {booking.privacyPolicyVersion && (
+              <Field label="Phiên bản chính sách">{booking.privacyPolicyVersion}</Field>
+            )}
+            <Field label="Nhận ưu đãi qua Email / Zalo">
+              {booking.marketingConsent ? 'Khách đã chọn đồng ý' : 'Không đăng ký'}
+            </Field>
+            {booking.privacyConsentText && (
+              <Field label="Nội dung đồng ý">{booking.privacyConsentText}</Field>
+            )}
           </dl>
         </Section>
       )}

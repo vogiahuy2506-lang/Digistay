@@ -12,6 +12,7 @@ import { getClientIp } from '@/lib/security/client-ip'
 import { LIMITS } from '@/lib/security/limits'
 import { hit, tooManyRequests } from '@/lib/security/rate-limit'
 import { onlineBookingRefusal } from '@/lib/billing/guard'
+import { buildBookingConsentSummary, PROPERTY_PRIVACY_POLICY_VERSION } from '@/lib/public-site/property-privacy'
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/
 const MAX_NIGHTS = 30
@@ -38,6 +39,7 @@ const guestBookingSchema = z.object({
   /** Discount code the guest typed (tasks 41-42): re-checked under a row lock, never trusted. */
   couponCode: z.string().trim().max(30).optional(),
   ratePackage: z.enum(['ROOM_ONLY', 'WITH_BREAKFAST']).optional(),
+  marketingConsent: z.boolean().optional().default(false),
   /** The page's language: the guest's emails follow it. Anything but 'vi' | 'en' is Vietnamese, never an error. */
   locale: z.unknown().optional().transform(emailLocale),
 })
@@ -104,7 +106,7 @@ export async function POST(request: NextRequest) {
       maxChildren: true,
       maxOccupancy: true,
       planLockedAt: true,
-      property: { select: { workspaceId: true, planLockedAt: true, subdomain: true, policy: { select: { childrenAllowed: true } } } },
+      property: { select: { name: true, workspaceId: true, planLockedAt: true, subdomain: true, policy: { select: { childrenAllowed: true } } } },
     },
   })
   if (!roomType) return NextResponse.json({ success: false, error: 'Không tìm thấy hạng phòng' }, { status: 404 })
@@ -152,6 +154,12 @@ export async function POST(request: NextRequest) {
       numChildren: data.numChildren,
       services: data.services,
       ratePackage: data.ratePackage === 'WITH_BREAKFAST' ? 'WITH_BREAKFAST' : 'ROOM_ONLY',
+      privacyConsent: {
+        consentedAt: new Date(),
+        version: PROPERTY_PRIVACY_POLICY_VERSION,
+        consentText: buildBookingConsentSummary(roomType.property.name, data.locale),
+        marketingConsent: data.marketingConsent,
+      },
       holdId,
       deposit: depositPolicy,
       vat: { company: data.vatCompany, taxCode: data.vatTaxCode, address: data.vatAddress, email: data.vatEmail || null },
