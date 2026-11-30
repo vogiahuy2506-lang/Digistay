@@ -209,7 +209,7 @@ interface BlockType {
 const blockTypes: BlockType[] = [
   { 
     type: 'HERO', 
-    name: 'Banner Hero', 
+    name: 'Ảnh bìa đầu trang (Hero)', 
     icon: LayoutGrid, 
     color: 'text-primary', 
     bgGradient: 'bg-primary/10 text-primary border border-primary/20',
@@ -335,7 +335,7 @@ const blockTypes: BlockType[] = [
   {
     // The hotel's name, address and contacts at the bottom (FooterBlock); the default layout ends with it.
     type: 'FOOTER',
-    name: 'Footer',
+    name: 'Chân trang (Footer)',
     icon: PanelBottom,
     color: 'text-primary',
     bgGradient: 'bg-primary/10 text-primary border border-primary/20',

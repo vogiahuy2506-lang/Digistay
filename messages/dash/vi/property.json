@@ -16,7 +16,7 @@
     "name": "Tên cơ sở",
     "namePlaceholder": "VD: Khách sạn ABC",
     "type": "Loại hình",
-    "subdomain": "Subdomain",
+    "subdomain": "Tên miền phụ (Subdomain)",
     "subdomainPlaceholder": "ten-khach-san",
     "subdomainHint": "Link: {subdomain}.digistay.vn",
     "address": "Địa chỉ",
@@ -69,7 +69,7 @@
     },
     "roomTypes": "{count} hạng phòng",
     "images": "{count} hình ảnh",
-    "subdomain": "Subdomain:",
+    "subdomain": "Tên miền phụ:",
     "manage": "Quản lý",
     "deleteConfirm": "Bạn có chắc chắn muốn xóa cơ sở này?",
     "create": {

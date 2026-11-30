@@ -751,7 +751,7 @@
         "digistayName": "Digistay — Website & Vận hành lưu trú toàn diện",
         "digistayDesc": "Giải pháp chuyên sâu cho khách sạn, homestay & resort: Tự dựng website direct booking không chiết khấu OTA, đối soát PayOS VietQR tự động và quản trị tập trung.",
         "verifiedBadge": "Thương mại điện tử minh bạch",
-        "verifiedText": "Hệ thống vận hành theo quy chuẩn an toàn dữ liệu, hóa đơn điện tử hợp pháp và pháp lý minh bạch."
+        "verifiedText": "Hệ thống vận hành theo quy chuẩn an toàn dữ liệu và pháp lý minh bạch."
       },
       "cta": {
         "title": "Mở tài khoản và dựng website cho khách sạn của bạn",
@@ -854,8 +854,8 @@
       },
       "trust": {
         "title": "Bảo chứng & Cam kết từ DIGISO",
-        "invoiceTitle": "Xuất hóa đơn GTGT điện tử tự động",
-        "invoiceDesc": "Công ty TNHH Giải pháp số DIGISO (MST: 0316725362) tự động phát hành HĐĐT Mắt Bão ngay sau khi thanh toán.",
+        "invoiceTitle": "Hóa đơn GTGT cho gói phần mềm",
+        "invoiceDesc": "Công ty TNHH Giải pháp số DIGISO (MST: 0316725362) hỗ trợ xuất hóa đơn GTGT khi thanh toán gói phần mềm Digistay.",
         "hotlineTitle": "Tư vấn & Hỗ trợ kỹ thuật trực tiếp",
         "hotlineDesc": "Hotline chuyên trách 0877 909 606 (8:30 – 17:00, Thứ 2 - Thứ 6) hoặc email info@digiso.vn.",
         "hotlineAction": "Gọi 0877 909 606",

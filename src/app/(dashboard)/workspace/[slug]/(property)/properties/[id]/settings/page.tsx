@@ -459,8 +459,8 @@ export default function PropertySettingsPage() {
                   <div className="space-y-3 p-4 rounded-box border border-line bg-raised/30">
                     <div className="flex items-center justify-between">
                       <label className="text-sm font-semibold text-fg flex items-center">
-                        Ảnh bìa (Cover Banner)
-                        <FieldInfo hint="Hình nền lớn hiển thị ở đầu trang chủ (Hero section), ảnh xem trước khi gửi link qua Zalo/Facebook." />
+                        Ảnh bìa khách sạn (Cover)
+                        <FieldInfo hint="Hình nền lớn hiển thị ở đầu trang chủ, ảnh xem trước khi gửi link qua Zalo/Facebook." />
                       </label>
                       <PhotoUploadButton
                         target={{ propertyId }}
@@ -928,7 +928,7 @@ export default function PropertySettingsPage() {
                   <Input
                     label={
                       <span className="flex items-center">
-                        Giờ nhận phòng tiêu chuẩn (Check-in time)
+                        Giờ nhận phòng tiêu chuẩn
                         <FieldInfo hint="Khung giờ sớm nhất khách có thể nhận phòng (định dạng HH:mm, thường là 14:00)." />
                       </span>
                     }
@@ -941,7 +941,7 @@ export default function PropertySettingsPage() {
                   <Input
                     label={
                       <span className="flex items-center">
-                        Giờ trả phòng tiêu chuẩn (Check-out time)
+                        Giờ trả phòng tiêu chuẩn
                         <FieldInfo hint="Khung giờ muộn nhất khách phải bàn giao phòng (định dạng HH:mm, thường là 12:00 trưa)." />
                       </span>
                     }
@@ -983,7 +983,7 @@ export default function PropertySettingsPage() {
                   <Input
                     label={
                       <span className="flex items-center">
-                        Mật khẩu Wi-Fi (Password)
+                        Mật khẩu Wi-Fi
                         <FieldInfo hint="Mật khẩu truy cập mạng Wi-Fi của khách sạn." />
                       </span>
                     }

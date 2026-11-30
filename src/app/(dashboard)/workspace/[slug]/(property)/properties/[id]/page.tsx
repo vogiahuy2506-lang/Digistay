@@ -326,28 +326,54 @@ export default function PropertyDetailPage() {
       </div>
       <EditPropertyModal property={property} isOpen={showEditModal} onClose={() => setShowEditModal(false)} onSaved={fetchProperty} />
 
-      {/* Warning banner for incomplete room types (missing price, photo, or physical rooms) */}
-      {incompleteRooms.length > 0 && (
+      {/* Onboarding / incomplete setup banner */}
+      {(incompleteRooms.length > 0 ||
+        !property.roomTypes?.length ||
+        !property.images?.length ||
+        !property.phone ||
+        !property.description ||
+        !property.websiteSettings?.isPublished) && (
         <div className="mb-6 p-4 rounded-xl border border-amber-500/30 bg-amber-500/10 text-amber-900 dark:text-amber-200">
           <div className="flex items-start gap-3">
             <span className="text-xl shrink-0" aria-hidden="true">⚠️</span>
             <div className="flex-1 min-w-0">
-              <h3 className="font-semibold text-sm">Cảnh báo hạng phòng chưa hoàn tất cấu hình:</h3>
-              <ul className="mt-1.5 space-y-1 text-xs">
-                {incompleteRooms.map((r) => (
-                  <li key={r.id}>
-                    • <strong>{r.name}</strong>: {r.issues.join(', ')}. Khách vào website sẽ không thể đặt trực tuyến loại phòng này.
-                  </li>
-                ))}
-              </ul>
-              <Button
-                size="sm"
-                variant="outline"
-                className="mt-3 text-xs bg-panel hover:bg-amber-500/20"
-                onClick={() => router.push(routes.propertyRooms(slug, propertyId))}
-              >
-                Cập nhật cấu hình hạng phòng ngay &gt;
-              </Button>
+              <h3 className="font-semibold text-sm">
+                {incompleteRooms.length > 0
+                  ? 'Cảnh báo hạng phòng chưa hoàn tất cấu hình:'
+                  : 'Cơ sở của bạn chưa hoàn tất thông tin để nhận đặt phòng trực tuyến:'}
+              </h3>
+              {incompleteRooms.length > 0 ? (
+                <ul className="mt-1.5 space-y-1 text-xs">
+                  {incompleteRooms.map((r) => (
+                    <li key={r.id}>
+                      • <strong>{r.name}</strong>: {r.issues.join(', ')}. Khách vào website sẽ không thể đặt trực tuyến loại phòng này.
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="mt-1 text-xs">
+                  Hãy hoàn thiện ảnh cơ sở, mô tả, hạng phòng/giá phòng và xuất bản website để bắt đầu đón khách.
+                </p>
+              )}
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                {incompleteRooms.length > 0 && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="text-xs bg-panel hover:bg-amber-500/20"
+                    onClick={() => router.push(routes.propertyRooms(slug, propertyId))}
+                  >
+                    Cập nhật cấu hình hạng phòng ngay &gt;
+                  </Button>
+                )}
+                <Button
+                  size="sm"
+                  className="text-xs"
+                  onClick={() => router.push(`/workspace/${slug}/help`)}
+                >
+                  Xem hướng dẫn 5 bước
+                </Button>
+              </div>
             </div>
           </div>
         </div>
@@ -507,7 +533,7 @@ export default function PropertyDetailPage() {
                         <p className="text-xs text-muted">
                           Tên: <span className="font-semibold text-fg">{property.wifiName || '(Chưa đặt)'}</span>
                           {property.wifiPassword && (
-                            <> · Pass: <span className="font-mono font-medium text-fg">{property.wifiPassword}</span></>
+                            <> · Mật khẩu: <span className="font-mono font-medium text-fg">{property.wifiPassword}</span></>
                           )}
                         </p>
                       </div>

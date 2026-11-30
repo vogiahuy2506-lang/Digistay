@@ -38,7 +38,7 @@ export async function GET(
       }),
       prisma.roomType.findMany({
         where: { propertyId: params.id, isActive: true },
-        select: { id: true, name: true },
+        select: { id: true, name: true, totalRooms: true },
         orderBy: { name: 'asc' },
       }),
     ])

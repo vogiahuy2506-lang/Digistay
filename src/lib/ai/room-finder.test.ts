@@ -91,5 +91,26 @@ describe('AI Natural Language Stay Date & Guest Parser', () => {
     expect(res.checkIn).toBe('2026-11-13')
     expect(res.checkOut).toBe('2026-11-15')
   })
+
+  it('keeps exact 2-night range when weekday names precede dates ("từ thứ Sáu 11/12 đến Chủ nhật 13/12")', () => {
+    const res = parseStayDatesFromText(
+      'Nhà em 4 người lớn và 1 bé 5 tuổi, ở 2 đêm từ thứ Sáu 11/12 đến Chủ nhật 13/12, phòng gia đình giá bao nhiêu, có hồ bơi không, bé có mất phí không?',
+      refDate
+    )
+    expect(res.isRoomInquiry).toBe(true)
+    expect(res.hasExplicitDates).toBe(true)
+    expect(res.checkIn).toBe('2026-12-11')
+    expect(res.checkOut).toBe('2026-12-13')
+    expect(res.adults).toBe(4)
+    expect(res.children).toBe(1)
+  })
+
+  it('respects explicit N nights on single check-in date ("từ 11/12 ở 2 đêm")', () => {
+    const res = parseStayDatesFromText('Phòng gia đình từ 11/12 ở 2 đêm cho 4 người lớn', refDate)
+    expect(res.isRoomInquiry).toBe(true)
+    expect(res.checkIn).toBe('2026-12-11')
+    expect(res.checkOut).toBe('2026-12-13')
+    expect(res.adults).toBe(4)
+  })
 })
 

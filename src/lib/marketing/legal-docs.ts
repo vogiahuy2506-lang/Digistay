@@ -90,7 +90,7 @@ export const LEGAL_DOCS: Record<string, { vi: LegalDoc; en: LegalDoc }> = {
         {
           heading: '2. Scope of Services',
           paragraphs: [
-            'Digistay provides a Cloud Software-as-a-Service (SaaS) solution tailored for hotels and accommodations: no-code direct booking website builder, front desk PMS, automated PayOS VietQR payment reconciliation, and Mat Bao VAT e-invoice integration.',
+            'Digistay provides a Cloud Software-as-a-Service (SaaS) solution tailored for hotels and accommodations: no-code direct booking website builder, front desk PMS, and automated PayOS VietQR payment reconciliation.',
             'DIGISO manages cloud infrastructure, provides regular updates, secures platform data, and delivers customer technical support throughout the active subscription term.',
           ],
         },
@@ -123,34 +123,41 @@ export const LEGAL_DOCS: Record<string, { vi: LegalDoc; en: LegalDoc }> = {
       slug: 'privacy',
       title: 'Chính sách bảo mật thông tin',
       shortTitle: 'Chính sách bảo mật',
-      summary: 'Cam kết của DIGISO trong việc thu thập, lưu trữ, sử dụng và bảo vệ dữ liệu cá nhân theo Luật Bảo vệ dữ liệu cá nhân năm 2025 (có hiệu lực từ ngày 01/01/2026).',
+      summary: 'Cam kết của DIGISO trong việc thu thập, lưu trữ, sử dụng và bảo vệ dữ liệu cá nhân của chủ cơ sở lưu trú và khách lưu trú theo Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15 (có hiệu lực từ ngày 01/01/2026).',
       category: 'legal',
-      lastUpdated: '11/11/2026',
+      lastUpdated: '30/11/2026',
       sections: [
         {
-          heading: '1. Mục đích thu thập dữ liệu',
+          heading: '1. Phạm vi và loại dữ liệu cá nhân thu thập',
           paragraphs: [
-            'DIGISO thu thập thông tin người dùng nhằm phục vụ việc tạo tài khoản, xác thực truy cập, hỗ trợ kỹ thuật, xử lý thanh toán gói cước và xuất hóa đơn điện tử hợp pháp.',
-            'Thông tin thu thập bao gồm: Họ tên, số điện thoại, địa chỉ email, tên khách sạn/homestay, mã số thuế (nếu yêu cầu xuất hóa đơn), và địa chỉ IP truy cập phục vụ tường lửa bảo mật.',
+            'DIGISO thu thập và xử lý dữ liệu cá nhân cho hai nhóm đối tượng: (a) Chủ cơ sở lưu trú / nhân sự quản trị tài khoản Digistay; và (b) Khách lưu trú thực hiện đặt phòng hoặc nhận phòng tại cơ sở sử dụng nền tảng Digistay.',
+            'Đối với chủ cơ sở lưu trú và người dùng quản trị: Họ tên, số điện thoại, địa chỉ email, tên khách sạn/homestay, thông tin xuất hóa đơn GTGT cho gói phần mềm (nếu có), và địa chỉ IP truy cập phục vụ tường lửa bảo mật.',
+            'Đối với khách lưu trú: Họ tên, số điện thoại, email (nếu cung cấp), số Căn cước công dân (CCCD) / CMND hoặc hộ chiếu phục vụ nhận phòng và khai báo lưu trú theo quy định pháp luật, thông tin đặt phòng (ngày nhận/trả phòng, hạng phòng) và trạng thái thanh toán (chỉ lưu mã đối soát giao dịch, không lưu thông tin thẻ ngân hàng/CVV).',
           ],
         },
         {
-          heading: '2. Cam kết bảo mật dữ liệu',
+          heading: '2. Nơi lưu trữ, hạ tầng máy chủ và bảo mật dữ liệu',
           paragraphs: [
-            'Toàn bộ thông tin truyền tải trên hệ thống đều được mã hóa bằng giao thức HTTPS/TLS 1.3 tiêu chuẩn cao cấp.',
-            'Cơ sở dữ liệu được lưu trữ trên hạ tầng máy chủ bảo mật, sao lưu dự phòng tự động hằng ngày và kiểm soát truy cập nghiêm ngặt theo vai trò quản trị viên (RBAC).',
-            'DIGISO tuyệt đối không bán, cho thuê hoặc chia sẻ dữ liệu của khách hàng cho bất kỳ bên thứ ba nào vì mục đích quảng cáo thương mại.',
+            'Dữ liệu được lưu trữ trên hạ tầng máy chủ đám mây Google Cloud Platform (khu vực châu Á — Singapore, asia-southeast1) với cấu hình bảo mật nhiều lớp, sao lưu dự phòng tự động hằng ngày và kiểm soát truy cập nghiêm ngặt theo vai trò (RBAC).',
+            'Toàn bộ dữ liệu truyền tải trên hệ thống được mã hóa bằng giao thức HTTPS/TLS 1.3; các khóa API và thông tin nhạy cảm được mã hóa khi lưu trữ. DIGISO tuyệt đối không bán, cho thuê hoặc chia sẻ dữ liệu cá nhân cho bất kỳ bên thứ ba nào vì mục đích quảng cáo thương mại.',
           ],
         },
         {
-          heading: '3. Quyền của chủ thể dữ liệu',
+          heading: '3. Thời gian lưu trữ dữ liệu',
           paragraphs: [
-            'Khách hàng có quyền tra cứu, cập nhật thông tin cá nhân bất cứ lúc nào trong trang Hồ sơ cá nhân (/profile).',
-            'Quý khách có quyền yêu cầu xuất bản sao dữ liệu đặt phòng hoặc xóa tài khoản vĩnh viễn theo quy định khi chấm dứt sử dụng dịch vụ.',
+            'Dữ liệu tài khoản và dữ liệu vận hành đặt phòng được lưu trữ trong suốt thời gian gói dịch vụ của cơ sở còn hiệu lực.',
+            'Khi chủ cơ sở ngừng sử dụng hoặc gửi yêu cầu xóa workspace, dữ liệu được giữ trong 30 ngày để hỗ trợ xuất dữ liệu hoặc khôi phục nếu cần, sau đó sẽ được xóa vĩnh viễn khỏi hệ thống (ngoại trừ chứng từ thanh toán gói phần mềm cần lưu trữ theo thời hạn của pháp luật kế toán/thuế). Đối với dữ liệu khách lưu trú, thời gian lưu trữ tuân theo thời hạn hợp đồng của cơ sở lưu trú và quy định pháp luật về lưu trú.',
           ],
         },
         {
-          heading: '4. Thông tin liên hệ phụ trách bảo mật',
+          heading: '4. Quyền của chủ thể dữ liệu theo Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15',
+          paragraphs: [
+            'Chủ cơ sở lưu trú và khách lưu trú có đầy đủ các quyền theo Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15, bao gồm: (1) Quyền được biết về hoạt động xử lý dữ liệu cá nhân; (2) Quyền đồng ý hoặc rút lại sự đồng ý cho phép xử lý dữ liệu (trừ trường hợp pháp luật có quy định khác); (3) Quyền truy cập, xem, chỉnh sửa hoặc yêu cầu chỉnh sửa dữ liệu cá nhân; (4) Quyền yêu cầu xóa dữ liệu cá nhân.',
+            '(5) Quyền hạn chế xử lý hoặc phản đối việc xử lý dữ liệu cá nhân; (6) Quyền yêu cầu cung cấp/trích xuất bản sao dữ liệu cá nhân của mình; (7) Quyền khiếu nại, tố cáo, khởi kiện và yêu cầu bồi thường thiệt hại; (8) Quyền tự bảo vệ theo quy định pháp luật. Người dùng quản trị có thể cập nhật thông tin trực tiếp tại trang Hồ sơ cá nhân (/profile) hoặc liên hệ DIGISO để thực hiện các quyền trên.',
+          ],
+        },
+        {
+          heading: '5. Thông tin liên hệ phụ trách bảo vệ dữ liệu',
           paragraphs: [
             'Bộ phận Bảo vệ Dữ liệu — Công ty TNHH Giải pháp số DIGISO. Email: info@digiso.vn. Hotline: 0877 909 606.',
           ],
@@ -161,34 +168,41 @@ export const LEGAL_DOCS: Record<string, { vi: LegalDoc; en: LegalDoc }> = {
       slug: 'privacy',
       title: 'Privacy Policy',
       shortTitle: 'Privacy Policy',
-      summary: 'DIGISO commitments regarding the collection, processing, and protection of personal data in compliance with the Personal Data Protection Law 2025 (effective January 1, 2026).',
+      summary: 'DIGISO commitments regarding the collection, storage, processing, and protection of personal data for property owners and stay guests under Vietnam Personal Data Protection Law No. 91/2025/QH15 (effective January 1, 2026).',
       category: 'legal',
-      lastUpdated: 'November 11, 2026',
+      lastUpdated: 'November 30, 2026',
       sections: [
         {
-          heading: '1. Purpose of Data Collection',
+          heading: '1. Scope & Personal Data Collected',
           paragraphs: [
-            'DIGISO collects information to register workspaces, verify access, provide technical support, process subscription payments, and issue legal VAT e-invoices.',
-            'Collected information includes: Full name, phone number, email address, property name, billing details (tax ID if invoice requested), and IP address for security logging.',
+            'DIGISO collects and processes personal data for two groups: (a) Property owners and staff users managing a Digistay workspace; and (b) Stay guests making reservations or checking in at properties powered by Digistay.',
+            'For property owners and staff: Full name, phone number, email address, property name, subscription billing details (tax ID if a software VAT invoice is requested), and access IP addresses for security firewalls.',
+            'For stay guests: Full name, phone number, email (if provided), Citizen ID (CCCD/CMND) or passport number for check-in and mandatory local stay registration, reservation details (check-in/check-out dates, room type), and payment reconciliation references (no bank card numbers or CVV are stored).',
           ],
         },
         {
-          heading: '2. Data Protection Commitments',
+          heading: '2. Hosting Location & Data Security Commitments',
           paragraphs: [
-            'All data in transit is encrypted using industry-standard TLS 1.3 protocols.',
-            'Databases are hosted in hardened cloud environments with automated daily backups and granular role-based access controls (RBAC).',
-            'DIGISO never sells, rents, or leases customer or guest data to third parties for commercial advertising.',
+            'Data is hosted on Google Cloud Platform infrastructure (Asia region — Singapore, asia-southeast1) with multi-layer security, automated daily backups, and strict role-based access controls (RBAC).',
+            'All data in transit is encrypted via HTTPS/TLS 1.3, and sensitive API keys are encrypted at rest. DIGISO never sells, rents, or shares personal data with third parties for commercial advertising.',
           ],
         },
         {
-          heading: '3. Data Subject Rights',
+          heading: '3. Data Retention Period',
           paragraphs: [
-            'Users may review and update their personal profile at any time in Account Settings (/profile).',
-            'Users reserve the right to request full data export or permanent deletion upon service termination in accordance with statutory regulations.',
+            'Account and reservation operational data is retained for as long as the property subscription remains active.',
+            'Upon service termination or workspace deletion request, data is retained for a 30-day grace period for export or recovery before permanent deletion (except subscription billing records required by accounting/tax laws). Guest stay data retention follows the property’s operational term and statutory hospitality registration requirements.',
           ],
         },
         {
-          heading: '4. Privacy Officer Contact',
+          heading: '4. Data Subject Rights under Law 91/2025/QH15',
+          paragraphs: [
+            'Property owners and stay guests hold full rights under Personal Data Protection Law No. 91/2025/QH15, including: (1) Right to be informed about data processing; (2) Right to consent or withdraw consent (unless otherwise required by law); (3) Right to access, view, and rectify personal data; (4) Right to request erasure of personal data.',
+            '(5) Right to restrict or object to data processing; (6) Right to request a copy/export of personal data; (7) Right to lodge complaints, report violations, initiate legal action, and claim damages; and (8) Right to self-protection as prescribed by law. Workspace users may update details in Account Settings (/profile) or contact DIGISO to exercise these rights.',
+          ],
+        },
+        {
+          heading: '5. Data Protection Contact',
           paragraphs: [
             'Data Protection Office — DIGISO Digital Solutions Co., Ltd. Email: info@digiso.vn. Hotline: (+84) 0877 909 606.',
           ],

@@ -106,7 +106,8 @@ export default function OtaChannelsPage() {
 
   const [propertyName, setPropertyName] = React.useState('')
   const [icalFeeds, setIcalFeeds] = React.useState<any[]>([])
-  const [roomTypes, setRoomTypes] = React.useState<{ id: string; name: string }[]>([])
+  const [roomTypes, setRoomTypes] = React.useState<{ id: string; name: string; totalRooms?: number }[]>([])
+  const hasMultiRoomType = roomTypes.some((rt) => (rt.totalRooms ?? 1) >= 2)
   const [isLoadingIcal, setIsLoadingIcal] = React.useState(true)
   const [isIcalModalOpen, setIsIcalModalOpen] = React.useState(false)
   const [editingFeed, setEditingFeed] = React.useState<any | null>(null)
@@ -287,11 +288,21 @@ export default function OtaChannelsPage() {
     <PageContainer>
       <Header
         title={t('title')}
-        description={`Đồng bộ lịch phòng trống 2 chiều với Airbnb, Booking.com, Agoda Homes, Google Calendar... (${propertyName || t('propertyLabel')})`}
+        description={`Đồng bộ lịch phòng trống theo chuẩn iCal (.ics) với Airbnb, Booking.com, Agoda Homes, Google Calendar — Phù hợp homestay, villa cho thuê nguyên căn (${propertyName || t('propertyLabel')})`}
       />
 
-      {/* iCalendar 2-Way Calendar Sync (Multi-Account) */}
+      {/* iCalendar Sync (Multi-Account) */}
       <div id="ical-sync-section" className="space-y-4">
+        <div className="p-3.5 rounded-box border border-amber-500/30 bg-amber-500/5 flex items-start gap-2.5 text-xs text-fg">
+          <Info className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />
+          <div className="space-y-0.5 leading-relaxed">
+            <p className="font-semibold">Phù hợp homestay, villa cho thuê nguyên căn (khóa lịch theo từng căn)</p>
+            <p className="text-muted">
+              Lịch iCal chỉ khóa ngày theo từng căn hoặc từng hạng phòng riêng lẻ. Nếu cơ sở có nhiều phòng trong cùng một hạng (ví dụ 4 phòng Deluxe), iCal không báo đúng số phòng còn lại lên sàn OTA.
+            </p>
+          </div>
+        </div>
+
         <div className="p-4 rounded-box border border-line bg-panel shadow-xs flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
           <div className="flex items-start gap-3">
             <div className="w-10 h-10 rounded-ctl bg-emerald-500/10 flex items-center justify-center text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5">
@@ -299,14 +310,16 @@ export default function OtaChannelsPage() {
             </div>
             <div className="space-y-1">
               <h3 className="text-sm font-semibold text-fg flex flex-wrap items-center gap-2">
-                <span>Đồng bộ lịch OTA 2 chiều (iCal .ics)</span>
+                <span>{hasMultiRoomType ? 'Đồng bộ lịch OTA (iCal .ics)' : 'Đồng bộ lịch OTA 2 chiều (iCal .ics)'}</span>
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
                   <CheckCircle2 className="w-3 h-3" />
                   Hoạt động ngay · Nhiều tài khoản
                 </span>
               </h3>
               <p className="text-xs text-muted leading-relaxed">
-                Gắn 1 hoặc nhiều tài khoản Airbnb, Booking.com, Agoda Homes, Vrbo, Google Calendar... vào từng hạng phòng để tự động khóa ngày có khách, chống trùng phòng 2 chiều.
+                {hasMultiRoomType
+                  ? 'Gắn 1 hoặc nhiều tài khoản Airbnb, Booking.com, Agoda Homes, Vrbo, Google Calendar... vào từng hạng phòng để tự động khóa ngày có khách (chỉ nên dùng cho hạng phòng 1 căn / nguyên căn).'
+                  : 'Gắn 1 hoặc nhiều tài khoản Airbnb, Booking.com, Agoda Homes, Vrbo, Google Calendar... vào từng hạng phòng để tự động khóa ngày có khách, chống trùng phòng 2 chiều.'}
               </p>
             </div>
           </div>

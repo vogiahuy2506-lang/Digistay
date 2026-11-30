@@ -16,6 +16,9 @@ export interface ChatRoomCard {
   nightlyPrice: number
   totalPrice: number
   numNights: number
+  extraChildCharge?: number
+  extraAdultCharge?: number
+  extraChildPrice?: number
   bookingUrl: string
   bookingPath?: string
 }
@@ -64,6 +67,14 @@ export function parseStayDatesFromText(text: string, referenceDate = new Date())
   let checkOutDate = addDays(checkInDate, 1)
   let hasExplicitDates = false
 
+  // Strip weekday names immediately preceding a numeric date (e.g., "từ thứ Sáu 11/12 đến Chủ nhật 13/12" -> "từ 11/12 đến 13/12")
+  const qDate = q.replace(
+    /(?:thứ\s*(?:hai|ba|tư|năm|sáu|bảy|[2-7])|t[2-7]|chủ\s*nhật|cn|mon(?:day)?|tue(?:sday)?|wed(?:nesday)?|thu(?:rsday)?|fri(?:day)?|sat(?:urday)?|sun(?:day)?),?\s+(?=\d)/g,
+    ''
+  )
+  const nightsMatch = q.match(/(\d+)\s*(?:đêm|nights?)/)
+  const requestedNights = nightsMatch ? Math.max(1, Math.min(30, parseInt(nightsMatch[1], 10))) : 1
+
   // Regex Patterns for Explicit Date Ranges (evaluated first to avoid keywords overriding explicit dates)
   // Pattern 1: Explicit 2 dates with months (e.g., "14/11 - 15/11", "từ 14/11 đến 15/11", "14/11/2026 - 15/11/2026")
   const p1 = /(?:^|[\s(\[])(?:từ\s*|ngày\s*)?(\d{1,2})[/-](\d{1,2})(?:[/-](\d{4}))?\s*(?:đến|tới|to|-)\s*(\d{1,2})[/-](\d{1,2})(?:[/-](\d{4}))?/
@@ -74,10 +85,10 @@ export function parseStayDatesFromText(text: string, referenceDate = new Date())
   // Pattern 4: Both dates have "tháng" (e.g., "30 tháng 11 đến 2 tháng 12")
   const p4 = /(?:^|[\s(\[])(?:từ\s*|ngày\s*)?(\d{1,2})\s*(?:tháng|thg)\s*(\d{1,2})\s*(?:đến|tới|to|-)\s*(\d{1,2})\s*(?:tháng|thg)\s*(\d{1,2})(?:\s*(?:năm)?\s*(\d{4}))?/
 
-  const m1 = q.match(p1)
-  const m2 = q.match(p2)
-  const m3 = q.match(p3)
-  const m4 = q.match(p4)
+  const m1 = qDate.match(p1)
+  const m2 = qDate.match(p2)
+  const m3 = qDate.match(p3)
+  const m4 = qDate.match(p4)
 
   if (m1) {
     const y1 = m1[3] ? parseInt(m1[3], 10) : refYear
@@ -159,8 +170,8 @@ export function parseStayDatesFromText(text: string, referenceDate = new Date())
     const pSingle1 = /(?:^|[\s(\[])(?:từ\s*|ngày\s*|vào\s*|tối\s*|đêm\s*)?(\d{1,2})[/-](\d{1,2})(?:[/-](\d{4}))?/
     const pSingle2 = /(?:^|[\s(\[])(?:từ\s*|ngày\s*|vào\s*|tối\s*|đêm\s*)?(\d{1,2})\s*(?:tháng|thg)\s*(\d{1,2})(?:\s*(?:năm)?\s*(\d{4}))?/
 
-    const s1 = q.match(pSingle1)
-    const s2 = q.match(pSingle2)
+    const s1 = qDate.match(pSingle1)
+    const s2 = qDate.match(pSingle2)
 
     if (s1) {
       const year = s1[3] ? parseInt(s1[3], 10) : refYear
@@ -172,7 +183,7 @@ export function parseStayDatesFromText(text: string, referenceDate = new Date())
       }
       if (!isNaN(parsed.getTime())) {
         checkInDate = parsed
-        checkOutDate = addDays(parsed, 1)
+        checkOutDate = addDays(parsed, requestedNights)
         hasExplicitDates = true
         isRoomInquiry = true
       }
@@ -186,7 +197,7 @@ export function parseStayDatesFromText(text: string, referenceDate = new Date())
       }
       if (!isNaN(parsed.getTime())) {
         checkInDate = parsed
-        checkOutDate = addDays(parsed, 1)
+        checkOutDate = addDays(parsed, requestedNights)
         hasExplicitDates = true
         isRoomInquiry = true
       }
@@ -435,6 +446,9 @@ export async function searchAvailableRoomsForChat(
         nightlyPrice: quote.basePrice,
         totalPrice: quote.total,
         numNights: quote.nights,
+        extraChildCharge: quote.extraChildCharge,
+        extraAdultCharge: quote.extraAdultCharge,
+        extraChildPrice: rates.extraChildPrice,
         bookingUrl,
         bookingPath,
       })

@@ -854,8 +854,8 @@
       },
       "trust": {
         "title": "Enterprise Trust & Guarantees by DIGISO",
-        "invoiceTitle": "Automated VAT E-Invoices",
-        "invoiceDesc": "DIGISO Digital Solutions Co., Ltd. (Tax ID: 0316725362) automatically issues official Mat Bao VAT e-invoices upon checkout.",
+        "invoiceTitle": "VAT Invoices for Subscriptions",
+        "invoiceDesc": "DIGISO Digital Solutions Co., Ltd. (Tax ID: 0316725362) provides VAT invoices for Digistay software subscription payments.",
         "hotlineTitle": "Direct Support & Expert Consultation",
         "hotlineDesc": "Dedicated phone line (+84) 0877 909 606 (8:30 – 17:00, Mon – Fri) or email info@digiso.vn.",
         "hotlineAction": "Call 0877 909 606",

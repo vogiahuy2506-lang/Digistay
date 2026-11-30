@@ -20,11 +20,12 @@ export interface HotelKnowledgeBase {
   petsAllowed: boolean
   smokingAllowed: boolean
   childrenAllowed: boolean
+  minChildAge?: number
   cancellationPolicy: string
   additionalRules: string
   depositPercent?: number
   depositDeadlineMinutes?: number
-  rooms: { name: string; area: number | null; bedType: string; maxOccupancy: number; basePrice: number; amenities?: string[] }[]
+  rooms: { name: string; area: number | null; bedType: string; maxOccupancy: number; basePrice: number; baseOccupancy?: number; extraChildPrice?: number; amenities?: string[] }[]
   amenities: string[]
   services: { name: string; price: number; unit: string; description: string }[]
   menuItems: { name: string; category: string; price: number; description: string }[]
@@ -83,6 +84,7 @@ export async function loadHotelKnowledgeBase(propertyId: string): Promise<HotelK
       petsAllowed: policy?.petsAllowed ?? false,
       smokingAllowed: policy?.smokingAllowed ?? false,
       childrenAllowed: policy?.childrenAllowed ?? true,
+      minChildAge: policy?.minChildAge ?? 0,
       cancellationPolicy: policy?.cancellationPolicy || (policy?.cancellationHours ? `Miễn phí hủy trước ${policy.cancellationHours} giờ` : 'Liên hệ để biết chi tiết'),
       additionalRules: policy?.additionalRules || '',
       depositPercent: policy?.onlineDepositPercent ?? 0,
@@ -93,6 +95,8 @@ export async function loadHotelKnowledgeBase(propertyId: string): Promise<HotelK
         bedType: rt.bedType,
         maxOccupancy: rt.maxOccupancy,
         basePrice: rt.pricing[0]?.weekdayPrice || 0,
+        baseOccupancy: rt.baseOccupancy,
+        extraChildPrice: rt.pricing[0]?.extraChildPrice || 0,
         amenities: rt.amenities.map((a) => a.amenity.name),
       })),
       amenities: property.amenities.map((a) => a.customName || a.amenity.name),
@@ -157,7 +161,7 @@ export function formatKnowledgeDocument(kb: HotelKnowledgeBase): string {
 - Chính sách đặt cọc (Deposit): ${depositText}
 - Quy định thú cưng: ${kb.petsAllowed ? 'ĐƯỢC PHÉP mang theo thú cưng.' : 'KHÔNG ĐƯỢC PHÉP mang theo vật nuôi / thú cưng.'}
 - Quy định hút thuốc: ${kb.smokingAllowed ? 'Được phép hút thuốc tại các khu vực thoáng ngoài trời.' : 'CẤM HÚT THUỐC trong phòng ngủ và không gian kín của khách sạn.'}
-- Quy định trẻ em: ${kb.childrenAllowed ? 'Chào đón trẻ em.' : 'Không tiếp nhận trẻ nhỏ.'}
+- Quy định trẻ em: ${kb.childrenAllowed ? (kb.minChildAge && kb.minChildAge > 0 ? `Chào đón trẻ em (từ ${kb.minChildAge} tuổi trở lên).` : 'Chào đón trẻ em.') : 'Không tiếp nhận trẻ nhỏ.'}
 - Chính sách hủy phòng: ${kb.cancellationPolicy}
 ${kb.additionalRules ? `- Lưu ý khác: ${kb.additionalRules}` : ''}
 
@@ -318,12 +322,12 @@ export function generateHeuristicChatReply(kb: HotelKnowledgeBase, question: str
     const roomList = kb.rooms.map((r) => `• **${r.name}**: Tối đa ${r.maxOccupancy} người, giá từ **${r.basePrice.toLocaleString('vi-VN')} VNĐ**/đêm.`).join('\n')
     if (isEn) {
       return {
-        reply: `Here are our current room options at **${kb.hotelName}**:\n${roomList}\n\nYou can book directly on our website or contact us at **${kb.phone}** for the best rates!`,
+        reply: `Here are our current room options at **${kb.hotelName}**:\n${roomList}\n\nYou can book directly on our website or contact us at **${kb.phone}** for assistance!`,
         suggestions: ['Check-in and check-out hours?', 'Pet policy?'],
       }
     }
     return {
-      reply: `Dạ, hiện tại **${kb.hotelName}** có các hạng phòng tiêu chuẩn sau:\n${roomList}\n\nQuý khách có thể xem chi tiết và đặt phòng trực tiếp trên website để nhận giá ưu đãi nhất nhé!`,
+      reply: `Dạ, hiện tại **${kb.hotelName}** có các hạng phòng tiêu chuẩn sau:\n${roomList}\n\nQuý khách có thể xem chi tiết và đặt phòng trực tiếp trên website nhé!`,
       suggestions: ['Giờ nhận phòng?', 'Khách sạn có cho mang thú cưng không?'],
     }
   }
@@ -354,6 +358,93 @@ export function generateHeuristicChatReply(kb: HotelKnowledgeBase, question: str
     reply: `Cảm ơn quý khách đã quan tâm đến **${kb.hotelName}**! Để được tư vấn chi tiết hơn hoặc giải đáp các yêu cầu đặc biệt, quý khách có thể liên hệ trực tiếp với lễ tân trực 24/7 qua hotline **${kb.phone}** hoặc email **${kb.email}** nhé!`,
     suggestions: ['Giờ nhận và trả phòng?', 'Khách sạn có cho mang thú cưng không?', 'Giá các hạng phòng?'],
   }
+}
+
+function buildChatbotSuggestions(kb: HotelKnowledgeBase, isEn: boolean): string[] {
+  const base = isEn
+    ? ['What is the check-in time?', 'Are pets allowed?']
+    : ['Giờ nhận và trả phòng?', 'Khách sạn có cho mang thú cưng không?']
+  if (kb.menuItems.length > 0) {
+    base.push(isEn ? 'Dining menu?' : 'Thực đơn ăn uống?')
+  }
+  return base
+}
+
+function buildSupplementaryDetails(
+  kb: HotelKnowledgeBase,
+  question: string,
+  cards: ChatRoomCard[],
+  children: number,
+  isEn: boolean
+): string {
+  const q = question.toLowerCase()
+  const parts: string[] = []
+
+  // Pool / Amenity check from property amenities + description
+  const asksPool = q.includes('hồ bơi') || q.includes('bể bơi') || q.includes('pool') || q.includes('bơi')
+  const asksAmenities = asksPool || q.includes('tiện ích') || q.includes('tiện nghi') || q.includes('wifi') || q.includes('bãi đỗ') || q.includes('đậu xe') || q.includes('parking') || q.includes('amenity')
+  if (asksPool) {
+    const poolAmenity = kb.amenities.find((a) => /hồ bơi|bể bơi|pool|swimming/i.test(a))
+    const descHasPool = /hồ bơi|bể bơi|pool|swimming/i.test(kb.description)
+    if (poolAmenity || descHasPool) {
+      parts.push(
+        isEn
+          ? `• **Swimming pool**: Yes, ${poolAmenity || 'available at the property'}.`
+          : `• **Hồ bơi**: Dạ có ạ (${poolAmenity || 'được mô tả trong tiện ích của cơ sở'}).`
+      )
+    } else {
+      const availableList = kb.amenities.length > 0 ? kb.amenities.join(', ') : (isEn ? 'updating' : 'đang cập nhật')
+      parts.push(
+        isEn
+          ? `• **Swimming pool**: Not currently listed in the property's amenities (listed amenities: ${availableList}). Please contact **${kb.phone}** to confirm.`
+          : `• **Hồ bơi**: Hiện trong thông tin tiện ích của cơ sở chưa ghi nhận có hồ bơi (tiện ích hiện có: ${availableList}). Quý khách có thể liên hệ **${kb.phone}** để xác nhận thêm ạ.`
+      )
+    }
+  } else if (asksAmenities && kb.amenities.length > 0) {
+    parts.push(
+      isEn
+        ? `• **Amenities**: ${kb.amenities.join(', ')}.`
+        : `• **Tiện ích**: ${kb.amenities.join(', ')}.`
+    )
+  }
+
+  // Children & extra-child fee policy
+  const asksChild = children > 0 || /trẻ em|trẻ nhỏ|em bé|bé|mất phí|phụ thu|child|kid/i.test(q)
+  if (asksChild) {
+    if (!kb.childrenAllowed) {
+      parts.push(
+        isEn
+          ? `• **Children policy**: This property does not accommodate children.`
+          : `• **Chính sách trẻ em**: Cơ sở hiện chưa tiếp nhận trẻ em.`
+      )
+    } else {
+      const cardWithChildCharge = cards.find((c) => (c.extraChildCharge ?? 0) > 0 || (c.extraChildPrice ?? 0) > 0)
+      const minAgeNote = (kb.minChildAge ?? 0) > 0
+        ? (isEn ? ` (minimum age ${kb.minChildAge})` : ` (nhận trẻ từ ${kb.minChildAge} tuổi trở lên)`)
+        : ''
+      if (cardWithChildCharge && (cardWithChildCharge.extraChildCharge ?? 0) > 0) {
+        parts.push(
+          isEn
+            ? `• **Children fee**: Children are welcome${minAgeNote}. Extra child charge is **${cardWithChildCharge.extraChildCharge!.toLocaleString('vi-VN')} VND** (already included in the total price above).`
+            : `• **Phí trẻ em**: Cơ sở chào đón trẻ em${minAgeNote}. Phụ thu trẻ em là **${cardWithChildCharge.extraChildCharge!.toLocaleString('vi-VN')} ₫** (đã tính vào tổng giá ở trên).`
+        )
+      } else if (cardWithChildCharge && (cardWithChildCharge.extraChildPrice ?? 0) > 0) {
+        parts.push(
+          isEn
+            ? `• **Children fee**: Children are welcome${minAgeNote}. No extra child surcharge is added within the room's standard occupancy (extra child rate beyond base occupancy: ${cardWithChildCharge.extraChildPrice!.toLocaleString('vi-VN')} VND/night).`
+            : `• **Phí trẻ em**: Cơ sở chào đón trẻ em${minAgeNote}. Trong sức chứa tiêu chuẩn của phòng không mất thêm phụ thu trẻ em (nếu vượt tiêu chuẩn, phụ thu ${cardWithChildCharge.extraChildPrice!.toLocaleString('vi-VN')} ₫/đêm).`
+        )
+      } else {
+        parts.push(
+          isEn
+            ? `• **Children fee**: Children are welcome${minAgeNote}, with no extra child surcharge in the quoted total above.`
+            : `• **Phí trẻ em**: Cơ sở chào đón trẻ em${minAgeNote} và không tính thêm phụ thu trẻ em trong tổng giá trên.`
+        )
+      }
+    }
+  }
+
+  return parts.length > 0 ? `\n\n${parts.join('\n')}` : ''
 }
 
 /**
@@ -395,16 +486,12 @@ export async function answerHotelChatbotQuestion(params: {
     if (isOnlineBookingPaused) {
       const phone = kb.phone || 'hotline'
       const reply = isEn
-        ? `Our hotel has not opened online booking on the website yet. Please contact our hotline at **${phone}** for the best assistance and room reservations!`
+        ? `Our hotel has not opened online booking on the website yet. Please contact our hotline at **${phone}** for assistance and room reservations!`
         : `Dạ hiện khách sạn chưa mở nhận đặt trực tuyến qua website, quý khách vui lòng liên hệ hotline: **${phone}** để được phục vụ chu đáo nhất ạ!`
-
-      const suggestions = isEn
-        ? ['What is the check-in time?', 'Are pets allowed?', 'Breakfast options?']
-        : ['Giờ nhận và trả phòng?', 'Khách sạn có cho mang thú cưng không?', 'Thực đơn ăn uống?']
 
       return {
         reply,
-        suggestions,
+        suggestions: buildChatbotSuggestions(kb, isEn),
         modelUsed: 'live-inventory-assistant',
       }
     }
@@ -412,31 +499,35 @@ export async function answerHotelChatbotQuestion(params: {
     if (cards.length > 0) {
       const checkInFormatted = parsedStay.checkIn.split('-').reverse().join('/')
       const checkOutFormatted = parsedStay.checkOut.split('-').reverse().join('/')
+      const nights = cards[0]?.numNights ?? 1
+      const roomSummaryLines = cards.slice(0, 3).map((c) =>
+        isEn
+          ? `• **${c.name}**: Total **${c.totalPrice.toLocaleString('vi-VN')} VND** for **${c.numNights} night(s)** (${c.nightlyPrice.toLocaleString('vi-VN')} VND/night)`
+          : `• **${c.name}**: Tổng **${c.totalPrice.toLocaleString('vi-VN')} ₫** cho **${c.numNights} đêm** (${c.nightlyPrice.toLocaleString('vi-VN')} ₫/đêm)`
+      ).join('\n')
+      const extraDetails = buildSupplementaryDetails(kb, params.message, cards, parsedStay.children, isEn)
 
       const reply = isEn
-        ? `I checked our live room inventory from **${checkInFormatted}** to **${checkOutFormatted}** for **${parsedStay.adults} adult(s)**${parsedStay.children > 0 ? ` and ${parsedStay.children} child(ren)` : ''}. We have **${cards.length} available room option(s)**:\n\nPlease tap **"Book this room"** below to reserve your room with instant confirmation!`
-        : `Dạ em đã kiểm tra kho phòng trống theo thời gian thực từ ngày **${checkInFormatted}** đến **${checkOutFormatted}** cho **${parsedStay.adults} người lớn**${parsedStay.children > 0 ? ` và ${parsedStay.children} trẻ em` : ''}.\n\nKhách sạn hiện đang có **${cards.length} hạng phòng phù hợp** sẵn sàng phục vụ quý khách. Quý khách bấm **"Đặt phòng này"** ngay bên dưới để giữ phòng với giá tốt nhất nhé ạ!`
-
-      const suggestions = isEn
-        ? ['What is the check-in time?', 'Are pets allowed?', 'Breakfast options?']
-        : ['Giờ nhận và trả phòng?', 'Khách sạn có cho mang thú cưng không?', 'Thực đơn ăn uống?']
+        ? `I checked our live room inventory for **${nights} night(s)** from **${checkInFormatted}** to **${checkOutFormatted}** for **${parsedStay.adults} adult(s)**${parsedStay.children > 0 ? ` and ${parsedStay.children} child(ren)` : ''}.\n\n${roomSummaryLines}${extraDetails}\n\nPlease tap **"Book this room"** below to reserve!`
+        : `Dạ em đã kiểm tra kho phòng trống thực tế cho **${nights} đêm** từ ngày **${checkInFormatted}** đến **${checkOutFormatted}** (${parsedStay.adults} người lớn${parsedStay.children > 0 ? ` và ${parsedStay.children} trẻ em` : ''}):\n\n${roomSummaryLines}${extraDetails}\n\nQuý khách bấm **"Đặt phòng này"** ngay bên dưới để giữ phòng nhé ạ!`
 
       return {
         reply,
-        suggestions,
+        suggestions: buildChatbotSuggestions(kb, isEn),
         roomCards: cards,
         modelUsed: 'live-inventory-assistant',
       }
     } else if (parsedStay.hasExplicitDates) {
       const checkInFormatted = parsedStay.checkIn.split('-').reverse().join('/')
       const checkOutFormatted = parsedStay.checkOut.split('-').reverse().join('/')
+      const extraDetails = buildSupplementaryDetails(kb, params.message, [], parsedStay.children, isEn)
 
       const reply = isEn
-        ? `We are sorry! All rooms are fully booked from **${checkInFormatted}** to **${checkOutFormatted}** for ${parsedStay.adults} guest(s). Please try selecting different dates or contact our reception at **${kb.phone}** for priority waitlist assistance!`
-        : `Dạ rất tiếc, trong khoảng thời gian từ ngày **${checkInFormatted}** đến **${checkOutFormatted}**, khách sạn hiện **đã hết phòng trống** phù hợp cho ${parsedStay.adults} người. Quý khách vui lòng thử chọn ngày lưu trú khác hoặc liên hệ hotline **${kb.phone}** để lễ tân kiểm tra hỗ trợ sắp xếp phòng nhé ạ!`
+        ? `We are sorry! All rooms matching ${parsedStay.adults} adult(s)${parsedStay.children > 0 ? ` and ${parsedStay.children} child(ren)` : ''} are fully booked from **${checkInFormatted}** to **${checkOutFormatted}**. Please try selecting different dates or contact our reception at **${kb.phone}**!${extraDetails}`
+        : `Dạ rất tiếc, trong khoảng thời gian từ ngày **${checkInFormatted}** đến **${checkOutFormatted}**, khách sạn hiện **đã hết phòng trống** phù hợp cho ${parsedStay.adults} người lớn${parsedStay.children > 0 ? ` và ${parsedStay.children} trẻ em` : ''}. Quý khách vui lòng thử chọn ngày lưu trú khác hoặc liên hệ hotline **${kb.phone}** để lễ tân hỗ trợ kiểm tra thêm nhé ạ!${extraDetails}`
 
       const suggestions = isEn
-        ? ['Hỏi ngày khác', 'Liên hệ lễ tân']
+        ? ['Check other dates', 'Contact reception']
         : ['Giờ nhận và trả phòng?', 'Khách sạn có cho mang thú cưng không?']
 
       return {

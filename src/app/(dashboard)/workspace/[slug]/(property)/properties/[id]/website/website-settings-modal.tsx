@@ -136,7 +136,7 @@ export function WebsiteSettingsModal({
             {/* Free Digistay Subdomain */}
             <div className="flex items-center justify-between p-4 rounded-xl border border-line bg-fg/[0.02]">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wider text-muted">Subdomain Digistay (Mặc định)</p>
+                <p className="text-xs font-semibold uppercase tracking-wider text-muted">Tên miền phụ Digistay (Mặc định)</p>
                 <p className="text-sm font-medium text-fg mt-0.5">{publicUrl || 'Chưa thiết lập'}</p>
                 <p className="text-xs text-muted mt-1">Được kích hoạt sẵn chứng chỉ bảo mật Wildcard SSL miễn phí.</p>
               </div>
