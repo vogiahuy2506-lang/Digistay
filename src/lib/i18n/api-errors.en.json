@@ -999,5 +999,7 @@
   "Đã xóa": "Erased",
   "Đã xóa dữ liệu cá nhân của khách theo yêu cầu": "Guest personal data erased upon request",
   "Không thể xóa dữ liệu khách hàng lúc này": "Unable to erase customer data right now",
-  "Đã xảy ra lỗi khi tải thông tin gói dịch vụ": "Failed to load subscription details"
+  "Đã xảy ra lỗi khi tải thông tin gói dịch vụ": "Failed to load subscription details",
+  "Không thể tải thông tin xuất hóa đơn": "Unable to load invoice profile",
+  "Không thể xóa thông tin xuất hóa đơn": "Unable to clear invoice profile"
 }

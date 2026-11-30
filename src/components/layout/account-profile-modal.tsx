@@ -402,34 +402,41 @@ export function AccountProfileModal({
           ) : (
             <>
               {isWorkspaceTab && selectedWorkspace && (
-                <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-page/70 px-4 py-2.5">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <Building2 className="w-4 h-4 text-acc shrink-0" />
-                    <span className="text-xs text-muted shrink-0">Đang thao tác:</span>
-                    <span className="text-xs sm:text-sm font-semibold text-fg truncate">
-                      {selectedWorkspace.name}
-                    </span>
-                    <Badge variant="secondary" className="text-[10px] shrink-0">
-                      {selectedWorkspace.isOwner ? 'Doanh nghiệp của tôi' : 'Được mời'}
-                    </Badge>
+                <div className="mb-5 space-y-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-page/70 px-4 py-2.5">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <Building2 className="w-4 h-4 text-acc shrink-0" />
+                      <span className="text-xs text-muted shrink-0">Đang thao tác:</span>
+                      <span className="text-xs sm:text-sm font-semibold text-fg truncate">
+                        {selectedWorkspace.name}
+                      </span>
+                      <Badge variant="secondary" className="text-[10px] shrink-0">
+                        {selectedWorkspace.isOwner ? 'Doanh nghiệp của tôi' : 'Được mời'}
+                      </Badge>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      {workspaces.length > 1 && (
+                        <div className="w-48 hidden sm:block">{renderWorkspaceSelect()}</div>
+                      )}
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => {
+                          onClose()
+                          router.push(routes.workspace(selectedWorkspace.slug))
+                        }}
+                      >
+                        Mở doanh nghiệp
+                        <ArrowRight className="w-3.5 h-3.5 ml-1" />
+                      </Button>
+                    </div>
                   </div>
-                  <div className="flex items-center gap-2">
-                    {workspaces.length > 1 && (
-                      <div className="w-48 hidden sm:block">{renderWorkspaceSelect()}</div>
-                    )}
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      onClick={() => {
-                        onClose()
-                        router.push(routes.workspace(selectedWorkspace.slug))
-                      }}
-                    >
-                      Mở doanh nghiệp
-                      <ArrowRight className="w-3.5 h-3.5 ml-1" />
-                    </Button>
-                  </div>
+                  {!selectedWorkspace.isOwner && (
+                    <div className="rounded-xl border border-info/30 bg-info-soft/40 px-4 py-2.5 text-xs text-fg/90">
+                      Bạn đang tham gia doanh nghiệp này với tư cách thành viên được mời. Quyền chỉnh sửa cài đặt hoặc mời nhân viên phụ thuộc vào phân quyền do chủ doanh nghiệp cấp.
+                    </div>
+                  )}
                 </div>
               )}
 

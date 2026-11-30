@@ -6,6 +6,7 @@ import { z } from 'zod'
 import { generateHospitalityContent } from '@/lib/ai/content-generator'
 import { AiContentType, AiLanguage, AiTone } from '@/lib/ai/types'
 import { checkAiMonthlyQuota, recordAiContentGenerated } from '@/lib/ai/quota'
+import { checkAndConsumeAiCredits } from '@/lib/billing/ai-credits'
 
 const imageSchema = z.object({
   url: z.string().min(1),
@@ -45,8 +46,18 @@ export async function POST(request: NextRequest, props: { params: Promise<{ id: 
       return NextResponse.json({ success: false, error: 'Không tìm thấy cơ sở' }, { status: 403 })
     }
 
-    // Check monthly AI generation quota
+    // Check monthly AI generation quota & AI Credit
     const quota = await checkAiMonthlyQuota(property.workspaceId)
+    if (quota.allowed) {
+      const credit = await checkAndConsumeAiCredits({
+        workspaceId: property.workspaceId,
+        propertyId: property.id,
+        feature: 'content_gen',
+      })
+      if (!credit.ok) {
+        return NextResponse.json({ success: false, error: credit.error }, { status: credit.status })
+      }
+    }
     if (!quota.allowed) {
       return NextResponse.json(
         {

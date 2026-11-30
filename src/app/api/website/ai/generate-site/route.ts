@@ -4,6 +4,7 @@ import { auth } from '@/lib/auth'
 import { prisma } from '@/lib/db'
 import { checkPropertyAccess, can } from '@/lib/auth/access'
 import { generateFullWebsiteSiteWithAi } from '@/lib/ai/website-ai'
+import { checkAndConsumeAiCredits } from '@/lib/billing/ai-credits'
 import { invalidatePublicSite } from '@/lib/public-site/site'
 import { recordSiteVersion } from '@/lib/public-site/versions'
 import { BlockType } from '@prisma/client'
@@ -34,6 +35,11 @@ export async function POST(request: NextRequest) {
     }
     if (!can(granted.access, 'website_manage', granted.property.id)) {
       return NextResponse.json({ success: false, error: 'Không có quyền truy cập' }, { status: 403 })
+    }
+
+    const credit = await checkAndConsumeAiCredits({ propertyId, feature: 'website_ai' })
+    if (!credit.ok) {
+      return NextResponse.json({ success: false, error: credit.error }, { status: credit.status })
     }
 
     // Call AI Website Studio Engine

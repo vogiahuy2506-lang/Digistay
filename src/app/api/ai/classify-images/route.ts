@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { auth } from '@/lib/auth'
 import { classifyImagesWithAI } from '@/lib/ai/image-classifier'
+import { checkAndConsumeAiCredits } from '@/lib/billing/ai-credits'
 
 const schema = z.object({
   images: z
@@ -38,6 +39,11 @@ export async function POST(request: NextRequest) {
         { success: false, error: 'Danh sách ảnh cần phân loại không hợp lệ' },
         { status: 400 }
       )
+    }
+
+    const credit = await checkAndConsumeAiCredits({ userId: session.user.id, feature: 'photo_classify' })
+    if (!credit.ok) {
+      return NextResponse.json({ success: false, error: credit.error }, { status: credit.status })
     }
 
     const result = await classifyImagesWithAI(parsed.data.images, parsed.data.roomTypes)

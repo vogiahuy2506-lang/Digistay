@@ -52,10 +52,13 @@ const EMPTY_PLAN: FullPlatformPlan = {
   hasMultiLanguage: true,
   maxCustomPages: 10,
   allowCustomTrackingCode: true,
+  monthlyAiCredits: 300,
   monthlyAiContentQuota: 50,
   hasChatbotAi: true,
   monthlyChatbotMessages: 500,
   hasAiSmartPricing: true,
+  hasAiWebsiteBuilder: true,
+  hasAiPropertyTools: true,
   hasOtaIcalSync: true,
   maxIcalFeeds: 10,
   hasDirectApiChannels: false,
@@ -74,8 +77,12 @@ const EMPTY_PLAN: FullPlatformPlan = {
   displayOrder: 10,
 }
 
+type AdminPlanRow = FullPlatformPlan & {
+  stats?: { paid: number; trial: number }
+}
+
 export default function AdminPlansPage() {
-  const [plans, setPlans] = React.useState<FullPlatformPlan[]>([])
+  const [plans, setPlans] = React.useState<AdminPlanRow[]>([])
   const [loading, setLoading] = React.useState(true)
   const [error, setError] = React.useState('')
   const [activeFilter, setActiveFilter] = React.useState<'all' | 'public' | 'custom' | 'inactive'>('all')
@@ -460,6 +467,26 @@ export default function AdminPlansPage() {
                         <X className="h-3.5 w-3.5 text-muted/50" />
                       )}
                     </li>
+
+                    <li className="flex items-center justify-between">
+                      <span className="text-muted flex items-center gap-1.5">
+                        <Zap className="h-3 w-3" /> AI Credit / tháng
+                      </span>
+                      <span className="font-medium text-fg">
+                        {plan.monthlyAiCredits === -1 ? 'Không giới hạn' : `${plan.monthlyAiCredits} lượt`}
+                      </span>
+                    </li>
+
+                    {plan.stats && (
+                      <li className="flex items-center justify-between">
+                        <span className="text-muted flex items-center gap-1.5">
+                          <Users className="h-3 w-3" /> Đang sử dụng
+                        </span>
+                        <span className="font-medium text-fg tabular-nums">
+                          {plan.stats.paid} trả phí · {plan.stats.trial} dùng thử
+                        </span>
+                      </li>
+                    )}
 
                     <li className="flex items-center justify-between">
                       <span className="text-muted flex items-center gap-1.5">
@@ -875,11 +902,23 @@ export default function AdminPlansPage() {
 
                 {/* AI Limits */}
                 <div className="space-y-3 border-t border-line pt-4">
-                  <h4 className="text-xs font-bold text-fg uppercase tracking-wider text-muted">Trí tuệ Nhân tạo (Gemini AI)</h4>
+                  <h4 className="text-xs font-bold text-fg uppercase tracking-wider text-muted">Trí tuệ Nhân tạo (Gemini AI &amp; AI Credit)</h4>
 
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                     <div>
-                      <label className="text-xs font-semibold text-fg">Quota bài viết / nội dung AI mỗi tháng</label>
+                      <label className="text-xs font-semibold text-fg">AI Credit / tháng</label>
+                      <input
+                        type="number"
+                        min={-1}
+                        value={formData.monthlyAiCredits}
+                        onChange={(e) => setFormData({ ...formData, monthlyAiCredits: parseInt(e.target.value, 10) || 0 })}
+                        className="mt-1 w-full rounded-ctl border border-line bg-page px-3 py-2 text-xs text-fg"
+                      />
+                      <p className="mt-1 text-[10px] text-muted">-1: vô hạn, 0: tắt AI</p>
+                    </div>
+
+                    <div>
+                      <label className="text-xs font-semibold text-fg">Quota bài viết AI / tháng</label>
                       <input
                         type="number"
                         min={0}
@@ -890,7 +929,7 @@ export default function AdminPlansPage() {
                     </div>
 
                     <div>
-                      <label className="text-xs font-semibold text-fg">Số tin nhắn AI Chatbot tư vấn mỗi tháng</label>
+                      <label className="text-xs font-semibold text-fg">Tin nhắn Chatbot / tháng</label>
                       <input
                         type="number"
                         min={-1}
@@ -921,6 +960,26 @@ export default function AdminPlansPage() {
                         className="h-4 w-4 rounded text-acc focus:ring-acc"
                       />
                       <span className="text-xs text-fg font-medium">Bật Gợi ý Định giá thông minh AI</span>
+                    </label>
+
+                    <label className="flex items-center gap-2 rounded-lg border border-line p-3 cursor-pointer hover:bg-fg/5">
+                      <input
+                        type="checkbox"
+                        checked={formData.hasAiWebsiteBuilder}
+                        onChange={(e) => setFormData({ ...formData, hasAiWebsiteBuilder: e.target.checked })}
+                        className="h-4 w-4 rounded text-acc focus:ring-acc"
+                      />
+                      <span className="text-xs text-fg font-medium">Bật Thiết kế &amp; Remix Website bằng AI</span>
+                    </label>
+
+                    <label className="flex items-center gap-2 rounded-lg border border-line p-3 cursor-pointer hover:bg-fg/5">
+                      <input
+                        type="checkbox"
+                        checked={formData.hasAiPropertyTools}
+                        onChange={(e) => setFormData({ ...formData, hasAiPropertyTools: e.target.checked })}
+                        className="h-4 w-4 rounded text-acc focus:ring-acc"
+                      />
+                      <span className="text-xs text-fg font-medium">Bật Điền nhanh &amp; Phân loại ảnh AI</span>
                     </label>
                   </div>
                 </div>

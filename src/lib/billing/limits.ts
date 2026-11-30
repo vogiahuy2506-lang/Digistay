@@ -54,6 +54,48 @@ export async function workspaceUsage(workspaceId: string, db: Db = prisma, now =
   return { properties, rooms: rooms._sum.totalRooms ?? 0, staff, invoices }
 }
 
+/**
+ * Aggregated usage across ALL active workspaces owned by `ownerId`,
+ * so account-level billing reflects total properties, rooms, unique staff, and invoices.
+ */
+export async function accountUsage(ownerId: string, db: Db = prisma, now = new Date()): Promise<Usage> {
+  const { start, end } = vietnamMonth(now)
+  const owned = await db.workspace.findMany({
+    where: { ownerId },
+    select: { id: true },
+  })
+  const workspaceIds = owned.map((w) => w.id)
+  if (workspaceIds.length === 0) {
+    return { properties: 0, rooms: 0, staff: 0, invoices: 0 }
+  }
+
+  const [properties, rooms, members, invitations, invoices] = await Promise.all([
+    db.property.count({ where: { workspaceId: { in: workspaceIds }, planLockedAt: null } }),
+    db.roomType.aggregate({
+      where: { isActive: true, planLockedAt: null, property: { workspaceId: { in: workspaceIds }, planLockedAt: null } },
+      _sum: { totalRooms: true },
+    }),
+    db.workspaceMember.findMany({
+      where: { workspaceId: { in: workspaceIds }, planLockedAt: null, disabledAt: null },
+      select: { userId: true },
+    }),
+    db.invitation.count({
+      where: { workspaceId: { in: workspaceIds }, status: 'PENDING', expiresAt: { gt: now } },
+    }),
+    db.invoice.count({
+      where: { property: { workspaceId: { in: workspaceIds } }, publishedAt: { gte: start, lt: end } },
+    }),
+  ])
+
+  const uniqueStaffIds = new Set(members.map((m) => m.userId).filter((id) => id !== ownerId))
+  return {
+    properties,
+    rooms: rooms._sum.totalRooms ?? 0,
+    staff: uniqueStaffIds.size + invitations,
+    invoices,
+  }
+}
+
 const MESSAGES: Record<LimitKind, (limit: number) => string> = {
   properties: (n) => `Gói hiện tại cho phép tối đa ${n} cơ sở. Nâng cấp gói trong Gói & thanh toán để thêm.`,
   rooms: (n) => `Gói hiện tại cho phép tối đa ${n} phòng. Nâng cấp gói trong Gói & thanh toán để thêm.`,

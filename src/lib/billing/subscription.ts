@@ -104,3 +104,33 @@ export async function workspacePlan(workspaceId: string, db: Db = prisma, now = 
   const planId = isPlanId(subscription.plan) ? subscription.plan : TRIAL_PLAN
   return { subscription, planId, plan: planById(planId), ...subscriptionState(subscription, now) }
 }
+
+/**
+ * Syncs an owner's active subscription state from `sourceWorkspaceId` to any other
+ * non-deleted workspaces owned by the same `ownerId` so account-level plans stay consistent.
+ */
+export async function syncOwnerSubscriptions(ownerId: string, sourceWorkspaceId: string, db: Db = prisma) {
+  const source = await db.subscription.findUnique({ where: { workspaceId: sourceWorkspaceId } })
+  if (!source) return 0
+
+  const siblingWorkspaces = await db.workspace.findMany({
+    where: { ownerId, id: { not: sourceWorkspaceId } },
+    select: { id: true },
+  })
+  if (siblingWorkspaces.length === 0) return 0
+
+  const result = await db.subscription.updateMany({
+    where: { workspaceId: { in: siblingWorkspaces.map((w) => w.id) } },
+    data: {
+      plan: source.plan,
+      billing: source.billing,
+      trial: source.trial,
+      periodStart: source.periodStart,
+      periodEnd: source.periodEnd,
+      nextPlan: source.nextPlan,
+      nextBilling: source.nextBilling,
+      nextPeriodEnd: source.nextPeriodEnd,
+    },
+  })
+  return result.count
+}

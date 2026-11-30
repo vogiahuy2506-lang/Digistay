@@ -19,10 +19,13 @@ export interface FullPlatformPlan {
   hasMultiLanguage: boolean
   maxCustomPages: number
   allowCustomTrackingCode: boolean
+  monthlyAiCredits: number
   monthlyAiContentQuota: number
   hasChatbotAi: boolean
   monthlyChatbotMessages: number
   hasAiSmartPricing: boolean
+  hasAiWebsiteBuilder: boolean
+  hasAiPropertyTools: boolean
   hasOtaIcalSync: boolean
   maxIcalFeeds: number
   hasDirectApiChannels: boolean
@@ -62,10 +65,13 @@ export const DEFAULT_PLAN_DETAILS: Record<PlanId, FullPlatformPlan> = {
     hasMultiLanguage: true,
     maxCustomPages: 5,
     allowCustomTrackingCode: false,
+    monthlyAiCredits: 100,
     monthlyAiContentQuota: 30,
     hasChatbotAi: true,
     monthlyChatbotMessages: 200,
     hasAiSmartPricing: false,
+    hasAiWebsiteBuilder: false,
+    hasAiPropertyTools: true,
     hasOtaIcalSync: true,
     maxIcalFeeds: 3,
     hasDirectApiChannels: false,
@@ -101,10 +107,13 @@ export const DEFAULT_PLAN_DETAILS: Record<PlanId, FullPlatformPlan> = {
     hasMultiLanguage: true,
     maxCustomPages: 20,
     allowCustomTrackingCode: true,
+    monthlyAiCredits: 500,
     monthlyAiContentQuota: 100,
     hasChatbotAi: true,
     monthlyChatbotMessages: 1000,
     hasAiSmartPricing: true,
+    hasAiWebsiteBuilder: true,
+    hasAiPropertyTools: true,
     hasOtaIcalSync: true,
     maxIcalFeeds: 15,
     hasDirectApiChannels: false,
@@ -140,10 +149,13 @@ export const DEFAULT_PLAN_DETAILS: Record<PlanId, FullPlatformPlan> = {
     hasMultiLanguage: true,
     maxCustomPages: -1,
     allowCustomTrackingCode: true,
+    monthlyAiCredits: 2000,
     monthlyAiContentQuota: 500,
     hasChatbotAi: true,
     monthlyChatbotMessages: 5000,
     hasAiSmartPricing: true,
+    hasAiWebsiteBuilder: true,
+    hasAiPropertyTools: true,
     hasOtaIcalSync: true,
     maxIcalFeeds: -1,
     hasDirectApiChannels: true,
@@ -203,10 +215,13 @@ export async function getAllPlatformPlans(options?: {
         hasMultiLanguage: r.hasMultiLanguage,
         maxCustomPages: r.maxCustomPages,
         allowCustomTrackingCode: r.allowCustomTrackingCode,
+        monthlyAiCredits: r.monthlyAiCredits ?? 100,
         monthlyAiContentQuota: r.monthlyAiContentQuota,
         hasChatbotAi: r.hasChatbotAi,
         monthlyChatbotMessages: r.monthlyChatbotMessages,
         hasAiSmartPricing: r.hasAiSmartPricing,
+        hasAiWebsiteBuilder: r.hasAiWebsiteBuilder ?? true,
+        hasAiPropertyTools: r.hasAiPropertyTools ?? true,
         hasOtaIcalSync: r.hasOtaIcalSync,
         maxIcalFeeds: r.maxIcalFeeds,
         hasDirectApiChannels: r.hasDirectApiChannels,
@@ -261,10 +276,13 @@ export async function getPlatformPlanDetails(id: string): Promise<FullPlatformPl
         hasMultiLanguage: found.hasMultiLanguage,
         maxCustomPages: found.maxCustomPages,
         allowCustomTrackingCode: found.allowCustomTrackingCode,
+        monthlyAiCredits: found.monthlyAiCredits ?? 100,
         monthlyAiContentQuota: found.monthlyAiContentQuota,
         hasChatbotAi: found.hasChatbotAi,
         monthlyChatbotMessages: found.monthlyChatbotMessages,
         hasAiSmartPricing: found.hasAiSmartPricing,
+        hasAiWebsiteBuilder: found.hasAiWebsiteBuilder ?? true,
+        hasAiPropertyTools: found.hasAiPropertyTools ?? true,
         hasOtaIcalSync: found.hasOtaIcalSync,
         maxIcalFeeds: found.maxIcalFeeds,
         hasDirectApiChannels: found.hasDirectApiChannels,

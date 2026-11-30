@@ -358,10 +358,13 @@ model PlatformPlan {
   allowCustomTrackingCode Boolean @default(false)// Chèn mã GA4, FB Pixel, GTM
 
   // 5. Trí tuệ Nhân tạo & Tự động hoá
+  monthlyAiCredits      Int      @default(100)  // Số lượt AI Credit / tháng (-1: không giới hạn, 0: tắt)
   monthlyAiContentQuota Int      @default(30)   // Số lượt tạo nội dung AI / tháng
   hasChatbotAi          Boolean  @default(true) // Bật/tắt Trợ lý AI Chatbot
   monthlyChatbotMessages Int     @default(200)  // Số tin nhắn chatbot / tháng (-1: không giới hạn)
   hasAiSmartPricing     Boolean  @default(false)// Định giá phòng thông minh AI
+  hasAiWebsiteBuilder   Boolean  @default(true) // Trợ lý thiết kế & remix website bằng AI
+  hasAiPropertyTools    Boolean  @default(true) // Điền nhanh thông tin & phân loại ảnh bằng AI
 
   // 6. Kênh Bán phòng & OTA
   hasOtaIcalSync        Boolean  @default(true) // Đồng bộ lịch iCal (.ics)
@@ -391,6 +394,21 @@ model PlatformPlan {
   createdAt             DateTime @default(now())
 
   @@map("platform_plans")
+}
+
+/// Nhật ký tiêu thụ AI Credit theo tài khoản chủ sở hữu & chu kỳ gói.
+model AiUsageLog {
+  id          String   @id @default(cuid())
+  userId      String
+  workspaceId String?
+  propertyId  String?
+  feature     String   // autofill | photo_classify | content_gen | website_ai | chatbot | smart_pricing
+  credits     Int      @default(1)
+  createdAt   DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@index([workspaceId, createdAt])
+  @@map("ai_usage_logs")
 }
 
 /// Voucher khuyến mãi toàn hệ thống Digistay (Task 50).

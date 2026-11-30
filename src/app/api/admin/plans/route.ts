@@ -37,10 +37,13 @@ const PlanSchema = z.object({
   allowCustomTrackingCode: z.boolean().default(false),
 
   // AI & Tự động hoá
+  monthlyAiCredits: z.number().int().min(-1).max(1_000_000).default(100),
   monthlyAiContentQuota: z.number().int().min(-1).max(100000).default(30),
   hasChatbotAi: z.boolean().default(true),
   monthlyChatbotMessages: z.number().int().min(-1).max(1_000_000).default(200),
   hasAiSmartPricing: z.boolean().default(false),
+  hasAiWebsiteBuilder: z.boolean().default(true),
+  hasAiPropertyTools: z.boolean().default(true),
 
   // Kênh bán & OTA
   hasOtaIcalSync: z.boolean().default(true),
@@ -74,8 +77,29 @@ export async function GET() {
   const check = await requirePlatformAdmin()
   if (!check.ok) return check.response
 
-  const plans = await getAllPlatformPlans({ includePrivate: true, includeInactive: true })
-  return NextResponse.json({ success: true, data: plans })
+  const [plans, subGroups] = await Promise.all([
+    getAllPlatformPlans({ includePrivate: true, includeInactive: true }),
+    typeof prisma.subscription?.groupBy === 'function'
+      ? prisma.subscription.groupBy({
+          by: ['plan', 'trial'],
+          _count: { _all: true },
+        })
+      : Promise.resolve([]),
+  ])
+
+  const statsMap = new Map<string, { paid: number; trial: number }>()
+  for (const row of subGroups) {
+    const cur = statsMap.get(row.plan) ?? { paid: 0, trial: 0 }
+    if (row.trial) cur.trial += row._count._all
+    else cur.paid += row._count._all
+    statsMap.set(row.plan, cur)
+  }
+
+  const enriched = plans.map((p) => ({
+    ...p,
+    stats: statsMap.get(p.id) ?? { paid: 0, trial: 0 },
+  }))
+  return NextResponse.json({ success: true, data: enriched })
 }
 
 /**
@@ -124,10 +148,13 @@ export async function POST(request: NextRequest) {
       hasMultiLanguage: data.hasMultiLanguage,
       maxCustomPages: data.maxCustomPages,
       allowCustomTrackingCode: data.allowCustomTrackingCode,
+      monthlyAiCredits: data.monthlyAiCredits,
       monthlyAiContentQuota: data.monthlyAiContentQuota,
       hasChatbotAi: data.hasChatbotAi,
       monthlyChatbotMessages: data.monthlyChatbotMessages,
       hasAiSmartPricing: data.hasAiSmartPricing,
+      hasAiWebsiteBuilder: data.hasAiWebsiteBuilder,
+      hasAiPropertyTools: data.hasAiPropertyTools,
       hasOtaIcalSync: data.hasOtaIcalSync,
       maxIcalFeeds: data.maxIcalFeeds,
       hasDirectApiChannels: data.hasDirectApiChannels,
@@ -202,10 +229,13 @@ export async function PUT(request: NextRequest) {
       hasMultiLanguage: data.hasMultiLanguage,
       maxCustomPages: data.maxCustomPages,
       allowCustomTrackingCode: data.allowCustomTrackingCode,
+      monthlyAiCredits: data.monthlyAiCredits,
       monthlyAiContentQuota: data.monthlyAiContentQuota,
       hasChatbotAi: data.hasChatbotAi,
       monthlyChatbotMessages: data.monthlyChatbotMessages,
       hasAiSmartPricing: data.hasAiSmartPricing,
+      hasAiWebsiteBuilder: data.hasAiWebsiteBuilder,
+      hasAiPropertyTools: data.hasAiPropertyTools,
       hasOtaIcalSync: data.hasOtaIcalSync,
       maxIcalFeeds: data.maxIcalFeeds,
       hasDirectApiChannels: data.hasDirectApiChannels,
@@ -240,10 +270,13 @@ export async function PUT(request: NextRequest) {
       hasMultiLanguage: data.hasMultiLanguage,
       maxCustomPages: data.maxCustomPages,
       allowCustomTrackingCode: data.allowCustomTrackingCode,
+      monthlyAiCredits: data.monthlyAiCredits,
       monthlyAiContentQuota: data.monthlyAiContentQuota,
       hasChatbotAi: data.hasChatbotAi,
       monthlyChatbotMessages: data.monthlyChatbotMessages,
       hasAiSmartPricing: data.hasAiSmartPricing,
+      hasAiWebsiteBuilder: data.hasAiWebsiteBuilder,
+      hasAiPropertyTools: data.hasAiPropertyTools,
       hasOtaIcalSync: data.hasOtaIcalSync,
       maxIcalFeeds: data.maxIcalFeeds,
       hasDirectApiChannels: data.hasDirectApiChannels,

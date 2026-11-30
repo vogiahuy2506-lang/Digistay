@@ -2,9 +2,10 @@ import { NextResponse } from 'next/server'
 import { auth } from '@/lib/auth'
 import { prisma } from '@/lib/db'
 import { PLAN_IDS, YEARLY_MONTHS, isPlanId, type Plan, type PlanId } from '@/lib/marketing/plans'
-import { getPlatformPlans } from '@/lib/plans/dynamic-plans'
+import { getPlatformPlans, getPlatformPlanDetails } from '@/lib/plans/dynamic-plans'
 import { workspacePlan } from '@/lib/billing/subscription'
-import { workspaceUsage } from '@/lib/billing/limits'
+import { accountUsage } from '@/lib/billing/limits'
+import { getAccountAiCredits } from '@/lib/billing/ai-credits'
 import { platformPayosConfigured } from '@/lib/billing/platform-payos'
 import { GRACE_DAYS, RENEW_WINDOW_DAYS, TRIAL_DAYS, planChange } from '@/lib/billing/period'
 import { changeBlockMessage } from '@/lib/billing/checkout'
@@ -87,7 +88,7 @@ export async function GET() {
     const einvoiceReady = await isPlatformEinvoiceReady()
     const [current, usage, payments, buyer, me, overage] = await Promise.all([
       workspacePlan(primaryId, prisma, now),
-      workspaceUsage(primaryId),
+      accountUsage(userId, prisma, now),
       prisma.subscriptionPayment.findMany({
         where: { workspaceId: { in: ownedIds } },
         orderBy: { createdAt: 'desc' },
@@ -98,6 +99,8 @@ export async function GET() {
       prisma.user.findUnique({ where: { id: userId }, select: { email: true } }),
       overageView(primaryId, now),
     ])
+    const planDetails = await getPlatformPlanDetails(current.subscription.plan)
+    const aiCredits = await getAccountAiCredits(userId, planDetails.monthlyAiCredits, now)
 
     const waiting = payments.find(
       (p) => p.status === 'PENDING' && (!p.expiresAt || p.expiresAt.getTime() > Date.now())
@@ -162,6 +165,7 @@ export async function GET() {
           invoices: current.plan.invoices,
         },
         usage,
+        aiCredits,
         overage,
         plans: dynamicPlans as unknown as Plan[],
         yearlyMonths: YEARLY_MONTHS,
