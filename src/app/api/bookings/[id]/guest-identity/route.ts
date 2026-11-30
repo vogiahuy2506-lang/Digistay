@@ -49,7 +49,7 @@ export async function GET(
     const access = await checkPropertyAccess(session.user.id, booking.propertyId, 'bookings_view', 'Không tìm thấy đơn đặt phòng')
     if (!access.ok) return access.response
 
-    if (!canViewGuestIdentity(access.access.role, access.access.isOwner)) {
+    if (!canViewGuestIdentity(access.access, booking.propertyId)) {
       return NextResponse.json(
         { success: false, error: 'Chỉ chủ cơ sở hoặc quản lý mới được xem số và ảnh CCCD/Hộ chiếu' },
         { status: 403 }

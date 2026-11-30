@@ -28,7 +28,7 @@ export async function DELETE(
     )
     if (!access.ok) return access.response
 
-    if (!canViewGuestIdentity(access.access.role, access.access.isOwner)) {
+    if (!canViewGuestIdentity(access.access, propertyId)) {
       return NextResponse.json(
         { success: false, error: 'Chỉ chủ cơ sở hoặc quản lý mới được xóa dữ liệu cá nhân khách' },
         { status: 403 }

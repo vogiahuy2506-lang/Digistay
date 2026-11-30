@@ -1,10 +1,11 @@
 import { encryptSecret, decryptSecret, KEYS_ENV } from '@/lib/security/secret-box'
+import { can, type Access } from '@/lib/auth/access'
 import { prisma } from '@/lib/db'
 
 const SEALED_PREFIX = 'v1.'
 
-export function canViewGuestIdentity(role: string, isOwner: boolean): boolean {
-  return isOwner || role === 'ADMIN' || role === 'MANAGER'
+export function canViewGuestIdentity(access: Access, propertyId?: string | null): boolean {
+  return can(access, 'property_edit', propertyId)
 }
 
 export function encryptIdentityValue(

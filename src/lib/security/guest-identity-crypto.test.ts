@@ -1,9 +1,27 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
+import type { Access } from '@/lib/auth/access'
+import { ROLE_PRESETS, PERMISSIONS } from '@/lib/auth/permissions'
 import {
   canViewGuestIdentity,
   decryptIdentityValue,
   encryptIdentityValue,
 } from './guest-identity-crypto'
+
+function makeAccess(
+  role: Access['role'],
+  isOwner = false,
+  propertyIds: string[] | null = null
+): Access {
+  return {
+    workspaceId: 'ws_1',
+    userId: 'user_1',
+    isOwner,
+    role,
+    customPermissions: false,
+    permissions: new Set(isOwner ? PERMISSIONS : ROLE_PRESETS[role]),
+    propertyIds,
+  }
+}
 
 describe('guest-identity-crypto', () => {
   const origKeys = process.env.DATA_ENCRYPTION_KEYS
@@ -17,12 +35,13 @@ describe('guest-identity-crypto', () => {
     else process.env.DATA_ENCRYPTION_KEYS = origKeys
   })
 
-  it('allows only owner, ADMIN, and MANAGER to view guest identity documents', () => {
-    expect(canViewGuestIdentity('ADMIN', true)).toBe(true)
-    expect(canViewGuestIdentity('ADMIN', false)).toBe(true)
-    expect(canViewGuestIdentity('MANAGER', false)).toBe(true)
-    expect(canViewGuestIdentity('RECEPTIONIST', false)).toBe(false)
-    expect(canViewGuestIdentity('USER', false)).toBe(false)
+  it('allows only members with property_edit permission to view guest identity documents', () => {
+    expect(canViewGuestIdentity(makeAccess('ADMIN', true), 'prop_1')).toBe(true)
+    expect(canViewGuestIdentity(makeAccess('ADMIN', false), 'prop_1')).toBe(true)
+    expect(canViewGuestIdentity(makeAccess('MANAGER', false), 'prop_1')).toBe(true)
+    expect(canViewGuestIdentity(makeAccess('MANAGER', false, ['prop_2']), 'prop_1')).toBe(false)
+    expect(canViewGuestIdentity(makeAccess('RECEPTIONIST', false), 'prop_1')).toBe(false)
+    expect(canViewGuestIdentity(makeAccess('USER', false), 'prop_1')).toBe(false)
   })
 
   it('encrypts and decrypts CCCD/passport values bound to booking context', () => {
