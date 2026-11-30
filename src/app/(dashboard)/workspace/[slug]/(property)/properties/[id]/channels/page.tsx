@@ -350,51 +350,6 @@ export default function OtaChannelsPage() {
           )}
         </div>
 
-        {/* Supported OTA Platforms Quick-Connect Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-          {ICAL_PLATFORMS.map((plat) => {
-            const count = icalFeeds.filter((f) =>
-              plat.id === 'GOOGLE' ? f.channel === 'GOOGLE' || f.channel === 'OTHER' || f.channel === 'TRAVELOKA' : f.channel === plat.id
-            ).length
-            return (
-              <Card key={plat.id} className="border-line bg-panel shadow-xs hover:border-acc/50 transition-colors">
-                <CardContent className="p-4 flex flex-col justify-between h-full gap-3">
-                  <div className="space-y-2">
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2 min-w-0">
-                        <div
-                          className="w-8 h-8 rounded-ctl flex items-center justify-center font-bold text-white text-xs shrink-0"
-                          style={{ backgroundColor: plat.color }}
-                        >
-                          {plat.short}
-                        </div>
-                        <span className="font-semibold text-fg text-xs truncate">{plat.name}</span>
-                      </div>
-                      {count > 0 && (
-                        <span className="px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 shrink-0">
-                          {count} tài khoản
-                        </span>
-                      )}
-                    </div>
-                    <p className="text-[11px] text-muted leading-relaxed">{plat.subtitle}</p>
-                  </div>
-                  {canEdit && (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => openCreateIcalModal(plat.id)}
-                      className="w-full h-7 text-[11px] border-line hover:bg-fg/5 text-fg"
-                    >
-                      <Plus className="w-3 h-3 mr-1" />
-                      {count > 0 ? 'Thêm tài khoản' : 'Kết nối ngay'}
-                    </Button>
-                  )}
-                </CardContent>
-              </Card>
-            )
-          })}
-        </div>
-
         <Card className="border-line overflow-hidden shadow-xs bg-panel">
           {isLoadingIcal ? (
             <div className="p-6 space-y-3">

@@ -160,7 +160,7 @@ export function MarketingAccount({
           className="absolute right-0 top-full z-50 mt-2 w-60 overflow-hidden rounded-box border border-line bg-panel py-1.5 shadow-lg"
         >
           <p className="truncate px-3.5 pb-2 pt-1 text-[12px] text-muted lg:hidden">{email}</p>
-          <Link role="menuitem" href="/workspaces" className={item} onClick={() => setOpen(false)}>
+          <Link role="menuitem" href="/workspaces" className={cn(item, 'sm:hidden')} onClick={() => setOpen(false)}>
             <LayoutGrid className="h-4 w-4 text-muted pointer-events-none" aria-hidden />
             {labels.dashboard}
           </Link>
@@ -191,9 +191,15 @@ export function MarketingAccount({
             {labels.billing || 'Gói & thanh toán'}
           </button>
           {labels.toDark && labels.toLight && labels.language && (
-            <div className="my-1.5 flex items-center justify-between gap-2 border-y border-line px-3.5 py-2">
-              <ThemeToggle initial={theme} toDark={labels.toDark} toLight={labels.toLight} />
-              <LocaleToggle locale={locale} label={labels.language} />
+            <div className="my-1.5 border-y border-line px-3.5 py-2 space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[12px] text-muted">{locale === 'en' ? 'Theme' : 'Giao diện'}</span>
+                <ThemeToggle initial={theme} toDark={labels.toDark} toLight={labels.toLight} />
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[12px] text-muted">{labels.language}</span>
+                <LocaleToggle locale={locale} label={labels.language} />
+              </div>
             </div>
           )}
           {!(labels.toDark && labels.toLight && labels.language) && (
