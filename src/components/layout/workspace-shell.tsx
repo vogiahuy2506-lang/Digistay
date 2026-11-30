@@ -295,7 +295,11 @@ export function WorkspaceShell(props: WorkspaceShellProps) {
           size.clip && 'overflow-hidden'
         )}
       >
-        {size.collapsed ? <SidebarRail {...sidebar} /> : <SidebarContent {...sidebar} />}
+        {size.collapsed ? (
+          <SidebarRail {...sidebar} onExpand={() => size.setCollapsed(false)} />
+        ) : (
+          <SidebarContent {...sidebar} onCollapse={() => size.setCollapsed(true)} />
+        )}
         <div
           role="separator"
           aria-orientation="vertical"
@@ -359,19 +363,6 @@ export function WorkspaceShell(props: WorkspaceShellProps) {
             <div className="lg:hidden shrink-0">
               <Brand slug={props.workspace.slug} />
             </div>
-            <button
-              type="button"
-              onClick={() => size.setCollapsed(!size.collapsed)}
-              aria-label={size.collapsed ? t('expand') : t('collapse')}
-              title={size.collapsed ? t('expand') : t('collapse')}
-              className={cn(iconButton, 'hidden lg:flex w-9 h-9 shrink-0')}
-            >
-              {size.collapsed ? (
-                <PanelLeftOpen className="w-4 h-4" aria-hidden="true" />
-              ) : (
-                <PanelLeftClose className="w-4 h-4" aria-hidden="true" />
-              )}
-            </button>
 
             <Dropdown
               align="left"
@@ -495,7 +486,8 @@ function useSwitcherItems({ slug, propertyId, workspaces, workspace }: { slug: s
   ]
 }
 
-function SidebarContent(props: SidebarProps) {
+function SidebarContent(props: SidebarProps & { onCollapse?: () => void }) {
+  const { onCollapse } = props
   const t = useTranslations('dash.common.nav')
   const { slug, current, sections } = useSidebarNav(props)
 
@@ -541,8 +533,22 @@ function SidebarContent(props: SidebarProps) {
 
   return (
     <div className="flex flex-col h-full min-h-0 w-full min-w-0">
-      <div className="h-14 px-4 border-b border-line shrink-0 flex items-center">
+      <div className="group/brand h-14 px-4 border-b border-line shrink-0 flex items-center justify-between gap-2">
         <Brand slug={slug} />
+        {onCollapse && (
+          <button
+            type="button"
+            onClick={onCollapse}
+            aria-label={t('collapse')}
+            title={t('collapse')}
+            className={cn(
+              iconButton,
+              'w-8 h-8 opacity-0 group-hover/brand:opacity-100 focus-visible:opacity-100 transition-opacity duration-160'
+            )}
+          >
+            <PanelLeftClose className="w-4 h-4" aria-hidden="true" />
+          </button>
+        )}
       </div>
 
       <div className="relative flex-1 min-h-0 flex flex-col pt-3">
@@ -588,10 +594,10 @@ interface TipHandlers {
  * its right on hover or focus (drawn fixed, so the scrolling menu does not
  * clip it), the switcher and the account behind their own buttons.
  */
-function SidebarRail(props: SidebarProps) {
-  const { workspace } = props
+function SidebarRail(props: SidebarProps & { onExpand: () => void }) {
+  const { onExpand } = props
   const t = useTranslations('dash.common.nav')
-  const { slug, current, sections } = useSidebarNav(props)
+  const { current, sections } = useSidebarNav(props)
   const [tip, setTip] = React.useState<{ label: string; top: number } | null>(null)
 
   const tipFor = (label: string): TipHandlers => {
@@ -618,9 +624,25 @@ function SidebarRail(props: SidebarProps) {
   return (
     <div className="flex flex-col h-full min-h-0 items-center">
       <div className="h-14 w-full border-b border-line shrink-0 flex items-center justify-center">
-        <Link href={routes.workspace(slug)} className={railItem} {...tipFor(workspace.name)}>
-          <Image src="/icon.png" alt="Digistay" width={512} height={512} className="h-[26px] w-[26px]" />
-        </Link>
+        <button
+          type="button"
+          onClick={onExpand}
+          aria-label={t('expand')}
+          className={cn(railItem, 'group/brand text-muted hover:text-fg hover:bg-fg/5')}
+          {...tipFor(t('expand'))}
+        >
+          <Image
+            src="/icon.png"
+            alt="Digistay"
+            width={512}
+            height={512}
+            className="h-[26px] w-[26px] transition-opacity duration-160 group-hover/brand:opacity-0 group-focus-visible/brand:opacity-0"
+          />
+          <PanelLeftOpen
+            className="w-4 h-4 absolute opacity-0 transition-opacity duration-160 group-hover/brand:opacity-100 group-focus-visible/brand:opacity-100"
+            aria-hidden="true"
+          />
+        </button>
       </div>
 
       <nav
