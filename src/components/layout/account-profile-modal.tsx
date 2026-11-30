@@ -20,6 +20,7 @@ import {
   Users,
   CreditCard,
   Settings,
+  ArrowRight,
 } from 'lucide-react'
 import {
   Modal,
@@ -27,13 +28,13 @@ import {
   Button,
   Input,
   Badge,
-  Select,
 } from '@/components/ui'
 import { toast } from '@/components/ui/toast'
 import { TwoFactorCard } from '@/app/(dashboard)/profile/two-factor-card'
 import { prepareImage, UploadClientError } from '@/lib/media/upload-client'
 import { apiError } from '@/lib/i18n/api-errors'
 import { cn } from '@/lib/utils'
+import { routes } from '@/lib/utils/routes'
 import { WorkspaceSettingsPanel } from '@/components/workspace/workspace-settings-panel'
 import { MembersPanel } from '@/components/workspace/members-panel'
 import { BillingPanel } from '@/components/workspace/billing-panel'
@@ -41,10 +42,10 @@ import { BillingPanel } from '@/components/workspace/billing-panel'
 export type AccountModalTab =
   | 'info'
   | 'security'
+  | 'billing'
   | 'privacy'
   | 'workspace'
   | 'members'
-  | 'billing'
 
 interface UserProfileData {
   id: string
@@ -61,6 +62,7 @@ interface WorkspaceOption {
   id: string
   name: string
   slug: string
+  isOwner: boolean
 }
 
 interface AccountProfileModalProps {
@@ -117,17 +119,21 @@ export function AccountProfileModal({
         meRes.json().catch(() => null),
         wsRes.json().catch(() => null),
       ])
+      const userId = meJson?.data?.id as string | undefined
       if (meRes.ok && meJson?.success && meJson.data) {
         setProfile(meJson.data)
         setName(meJson.data.name || '')
         setPhone(meJson.data.phone || '')
       }
       if (wsRes.ok && wsJson?.success && Array.isArray(wsJson.data)) {
-        const list: WorkspaceOption[] = wsJson.data.map((w: { id: string; name: string; slug: string }) => ({
-          id: w.id,
-          name: w.name,
-          slug: w.slug,
-        }))
+        const list: WorkspaceOption[] = wsJson.data.map(
+          (w: { id: string; name: string; slug: string; ownerId?: string }) => ({
+            id: w.id,
+            name: w.name,
+            slug: w.slug,
+            isOwner: Boolean(userId && w.ownerId === userId),
+          })
+        )
         setWorkspaces(list)
         setSelectedWorkspaceId((prev) => {
           const preferred = defaultWorkspaceId || prev
@@ -249,17 +255,50 @@ export function AccountProfileModal({
   }[] = [
     { id: 'info', label: 'Hồ sơ cá nhân', icon: <User className="w-4 h-4 shrink-0" />, group: 'account' },
     { id: 'security', label: 'Mật khẩu & 2FA', icon: <Lock className="w-4 h-4 shrink-0" />, group: 'account' },
+    { id: 'billing', label: 'Gói & thanh toán', icon: <CreditCard className="w-4 h-4 shrink-0" />, group: 'account' },
     { id: 'privacy', label: 'Quyền riêng tư', icon: <Shield className="w-4 h-4 shrink-0" />, group: 'account' },
     ...(workspaces.length > 0
       ? [
           { id: 'workspace' as const, label: 'Cài đặt Doanh nghiệp', icon: <Settings className="w-4 h-4 shrink-0" />, group: 'workspace' as const },
           { id: 'members' as const, label: 'Thành viên & Phân quyền', icon: <Users className="w-4 h-4 shrink-0" />, group: 'workspace' as const },
-          { id: 'billing' as const, label: 'Gói & thanh toán', icon: <CreditCard className="w-4 h-4 shrink-0" />, group: 'workspace' as const },
         ]
       : []),
   ]
 
-  const isWorkspaceTab = activeTab === 'workspace' || activeTab === 'members' || activeTab === 'billing'
+  const ownedWorkspaces = workspaces.filter((w) => w.isOwner)
+  const invitedWorkspaces = workspaces.filter((w) => !w.isOwner)
+  const isWorkspaceTab = activeTab === 'workspace' || activeTab === 'members'
+
+  const renderWorkspaceSelect = (className?: string) => (
+    <select
+      aria-label="Chọn doanh nghiệp"
+      value={selectedWorkspace?.id || ''}
+      onChange={(e) => setSelectedWorkspaceId(e.target.value)}
+      className={cn(
+        'w-full h-9 rounded-ctl border border-line bg-panel px-2.5 text-xs sm:text-sm font-medium text-fg focus:outline-none focus-visible:ring-2 focus-visible:ring-acc',
+        className
+      )}
+    >
+      {ownedWorkspaces.length > 0 && (
+        <optgroup label="Doanh nghiệp của tôi">
+          {ownedWorkspaces.map((w) => (
+            <option key={w.id} value={w.id}>
+              {w.name}
+            </option>
+          ))}
+        </optgroup>
+      )}
+      {invitedWorkspaces.length > 0 && (
+        <optgroup label="Doanh nghiệp được mời">
+          {invitedWorkspaces.map((w) => (
+            <option key={w.id} value={w.id}>
+              {w.name}
+            </option>
+          ))}
+        </optgroup>
+      )}
+    </select>
+  )
 
   const renderNavBtn = (item: (typeof navItems)[number]) => (
     <button
@@ -310,14 +349,7 @@ export function AccountProfileModal({
                 <p className="px-3 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted">
                   Quản trị Doanh nghiệp
                 </p>
-                <div className="px-1 pb-2.5">
-                  <Select
-                    aria-label="Chọn doanh nghiệp"
-                    value={selectedWorkspace?.id || ''}
-                    onChange={(e) => setSelectedWorkspaceId(e.target.value)}
-                    options={workspaces.map((w) => ({ value: w.id, label: w.name }))}
-                  />
-                </div>
+                <div className="px-1 pb-2.5">{renderWorkspaceSelect()}</div>
                 <div className="space-y-0.5">
                   {navItems.filter((i) => i.group === 'workspace').map(renderNavBtn)}
                 </div>
@@ -357,14 +389,7 @@ export function AccountProfileModal({
               </button>
             ))}
           </div>
-          {isWorkspaceTab && workspaces.length > 0 && (
-            <Select
-              aria-label="Chọn doanh nghiệp"
-              value={selectedWorkspace?.id || ''}
-              onChange={(e) => setSelectedWorkspaceId(e.target.value)}
-              options={workspaces.map((w) => ({ value: w.id, label: w.name }))}
-            />
-          )}
+          {isWorkspaceTab && workspaces.length > 0 && renderWorkspaceSelect()}
         </div>
 
         {/* Content pane */}
@@ -380,21 +405,31 @@ export function AccountProfileModal({
                 <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-page/70 px-4 py-2.5">
                   <div className="flex items-center gap-2 min-w-0">
                     <Building2 className="w-4 h-4 text-acc shrink-0" />
-                    <span className="text-xs text-muted shrink-0">Đang thao tác trên doanh nghiệp:</span>
+                    <span className="text-xs text-muted shrink-0">Đang thao tác:</span>
                     <span className="text-xs sm:text-sm font-semibold text-fg truncate">
                       {selectedWorkspace.name}
                     </span>
+                    <Badge variant="secondary" className="text-[10px] shrink-0">
+                      {selectedWorkspace.isOwner ? 'Doanh nghiệp của tôi' : 'Được mời'}
+                    </Badge>
                   </div>
-                  {workspaces.length > 1 && (
-                    <div className="w-56 hidden sm:block">
-                      <Select
-                        aria-label="Chuyển doanh nghiệp"
-                        value={selectedWorkspace.id}
-                        onChange={(e) => setSelectedWorkspaceId(e.target.value)}
-                        options={workspaces.map((w) => ({ value: w.id, label: w.name }))}
-                      />
-                    </div>
-                  )}
+                  <div className="flex items-center gap-2">
+                    {workspaces.length > 1 && (
+                      <div className="w-48 hidden sm:block">{renderWorkspaceSelect()}</div>
+                    )}
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() => {
+                        onClose()
+                        router.push(routes.workspace(selectedWorkspace.slug))
+                      }}
+                    >
+                      Mở doanh nghiệp
+                      <ArrowRight className="w-3.5 h-3.5 ml-1" />
+                    </Button>
+                  </div>
                 </div>
               )}
 
@@ -598,11 +633,9 @@ export function AccountProfileModal({
                 />
               )}
 
-              {activeTab === 'billing' && selectedWorkspace && (
+              {activeTab === 'billing' && (
                 <BillingPanel
-                  key={selectedWorkspace.id}
-                  workspaceId={selectedWorkspace.id}
-                  workspaceSlug={selectedWorkspace.slug}
+                  accountLevel
                   inModal
                   onNavigate={onClose}
                 />

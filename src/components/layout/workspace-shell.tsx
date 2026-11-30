@@ -98,7 +98,7 @@ interface WorkspaceShellProps {
     role: WorkspaceRole
     sidebarMode?: SidebarModePref
   }
-  workspaces: { id: string; name: string; slug: string; role: WorkspaceRole }[]
+  workspaces: { id: string; name: string; slug: string; isOwner?: boolean; role: WorkspaceRole }[]
   userName?: string
   userEmail?: string
   userImage?: string
@@ -470,20 +470,42 @@ function useSidebarNav({ workspace, pathname, property, propertyId }: SidebarPro
   return { slug, access, current, sections }
 }
 
-/** The context switcher's entries: the property list, the workspaces. */
+/** The context switcher's entries: the property list, owned workspaces, and invited workspaces. */
 function useSwitcherItems({ slug, propertyId, workspaces, workspace }: { slug: string; propertyId?: string } & Pick<SidebarProps, 'workspaces' | 'workspace'>) {
   const t = useTranslations('dash.common.nav')
+  const labels = useDashLabels()
   const router = useRouter()
-  // Dropdown clones each direct child, so a flat list, no fragments.
+  const owned = workspaces.filter((ws) => ws.isOwner !== false)
+  const invited = workspaces.filter((ws) => ws.isOwner === false)
+
+  const renderWs = (ws: SidebarProps['workspaces'][number]) => (
+    <DropdownItem key={ws.id} onClick={() => router.push(routes.workspace(ws.slug))}>
+      <span className="flex-1 min-w-0 truncate">
+        <span className="block truncate">{ws.name}</span>
+        {ws.isOwner === false && (
+          <span className="block text-[11px] text-muted truncate">{labels.role(ws.role)}</span>
+        )}
+      </span>
+      {ws.slug === workspace.slug && <span className="text-acc shrink-0" aria-label={t('current')}>✓</span>}
+    </DropdownItem>
+  )
+
   return [
     propertyId ? <DropdownItem key="switch" onClick={() => router.push(routes.workspace(slug))}>{t('switchProperty')}</DropdownItem> : null,
     propertyId ? <DropdownDivider key="switch-divider" /> : null,
-    ...workspaces.map((ws) => (
-      <DropdownItem key={ws.id} onClick={() => router.push(routes.workspace(ws.slug))}>
-        <span className="flex-1 truncate">{ws.name}</span>
-        {ws.slug === workspace.slug && <span className="text-acc" aria-label={t('current')}>✓</span>}
-      </DropdownItem>
-    )),
+    owned.length > 0 ? (
+      <div key="owned-heading" className="px-3 pt-1.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted">
+        Doanh nghiệp của tôi
+      </div>
+    ) : null,
+    ...owned.map(renderWs),
+    invited.length > 0 ? <DropdownDivider key="invited-divider" /> : null,
+    invited.length > 0 ? (
+      <div key="invited-heading" className="px-3 pt-1 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted">
+        Doanh nghiệp tham gia
+      </div>
+    ) : null,
+    ...invited.map(renderWs),
     <DropdownDivider key="all-divider" />,
     <DropdownItem key="all" onClick={() => router.push(routes.workspaces())}>{t('allWorkspaces')}</DropdownItem>,
   ]

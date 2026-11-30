@@ -3,6 +3,7 @@
 import * as React from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
+import { Building2, Sparkles } from 'lucide-react'
 import { Alert, AlertDescription, Badge, Button, Loading } from '@/components/ui'
 import { formatVnd } from '@/lib/bookings/display'
 import { apiError } from '@/lib/i18n/api-errors'
@@ -31,9 +32,26 @@ const STATE_TONE: Record<State, 'success' | 'warning' | 'danger' | 'secondary'> 
 }
 const LIMITS: LimitKey[] = ['properties', 'rooms', 'staff']
 
+interface NoPlanAccountData {
+  hasPlan: false
+  plans: Plan[]
+  yearlyMonths: number
+  checkoutReady: boolean
+  invitedWorkspaces: { id: string; name: string; slug: string; role: string }[]
+}
+
+type AccountBillingResponse =
+  | NoPlanAccountData
+  | (BillingData & {
+      hasPlan?: true
+      ownedWorkspaces?: { id: string; name: string; slug: string }[]
+      invitedWorkspaces?: { id: string; name: string; slug: string; role: string }[]
+    })
+
 export interface BillingPanelProps {
-  workspaceId: string
-  workspaceSlug: string
+  workspaceId?: string
+  workspaceSlug?: string
+  accountLevel?: boolean
   inModal?: boolean
   allowed?: boolean
   onNavigate?: () => void
@@ -42,6 +60,7 @@ export interface BillingPanelProps {
 export function BillingPanel({
   workspaceId,
   workspaceSlug,
+  accountLevel = false,
   inModal = false,
   allowed = true,
   onNavigate,
@@ -51,7 +70,7 @@ export function BillingPanel({
   const search = useSearchParams()
   const router = useRouter()
 
-  const [data, setData] = React.useState<BillingData | null>(null)
+  const [data, setData] = React.useState<AccountBillingResponse | null>(null)
   const [error, setError] = React.useState('')
   const [forbidden, setForbidden] = React.useState(false)
   const [billing, setBilling] = React.useState<Billing>(search.get('billing') === 'YEAR' ? 'YEAR' : 'MONTH')
@@ -60,10 +79,15 @@ export function BillingPanel({
   const preset = React.useRef(search.get('plan'))
 
   const load = React.useCallback(async () => {
-    if (!workspaceId) return
+    const endpoint = accountLevel
+      ? '/api/users/me/subscription'
+      : workspaceId
+        ? `/api/workspaces/${workspaceId}/subscription`
+        : null
+    if (!endpoint) return
     setForbidden(false)
     setError('')
-    const res = await fetch(`/api/workspaces/${workspaceId}/subscription`, { cache: 'no-store' }).catch(() => null)
+    const res = await fetch(endpoint, { cache: 'no-store' }).catch(() => null)
     if (res?.status === 403) {
       setForbidden(true)
       return
@@ -74,18 +98,18 @@ export function BillingPanel({
       return
     }
     setData(json.data)
-  }, [workspaceId, t])
+  }, [accountLevel, workspaceId, t])
 
   React.useEffect(() => {
-    if (allowed && workspaceId) {
+    if (allowed && (accountLevel || workspaceId)) {
       setData(null)
       void load()
     }
-  }, [allowed, workspaceId, load])
+  }, [allowed, accountLevel, workspaceId, load])
 
   React.useEffect(() => {
     const plan = preset.current
-    if (!data || !plan || !isPlanId(plan) || !data.checkoutReady) return
+    if (!data || data.hasPlan === false || !plan || !isPlanId(plan) || !data.checkoutReady) return
     preset.current = null
     if (!data.changes[plan][billing].blocked) setBuying({ plan, billing })
   }, [data, billing])
@@ -97,6 +121,111 @@ export function BillingPanel({
       <Alert variant="destructive">
         <AlertDescription>{error}</AlertDescription>
       </Alert>
+    )
+  }
+
+  // Invited staff account with no personal Digistay subscription
+  if (data.hasPlan === false) {
+    const price = (p: Plan) => (billing === 'YEAR' ? p.price * data.yearlyMonths : p.price)
+    return (
+      <div className="space-y-6">
+        <section className="rounded-box border border-line bg-panel p-5 sm:p-6">
+          <div className="flex items-start gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-acc/10 text-acc">
+              <Sparkles className="h-5 w-5" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-base font-semibold text-fg">Tài khoản chưa đăng ký gói Digistay riêng</h2>
+                <Badge variant="secondary">Tài khoản nhân viên</Badge>
+              </div>
+              <p className="mt-1 text-small text-muted">
+                Bạn đang tham gia làm việc tại doanh nghiệp do người khác tạo. Chi phí gói dịch vụ do chủ doanh nghiệp chi trả. Nếu bạn muốn tự tạo khách sạn/homestay riêng, hãy khởi tạo doanh nghiệp để bắt đầu dùng thử hoặc chọn gói bên dưới.
+              </p>
+            </div>
+          </div>
+
+          {data.invitedWorkspaces.length > 0 && (
+            <div className="mt-4 border-t border-line pt-4">
+              <p className="text-xs font-semibold uppercase tracking-wider text-muted mb-2.5">
+                Doanh nghiệp bạn đang tham gia
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {data.invitedWorkspaces.map((ws) => (
+                  <button
+                    key={ws.id}
+                    type="button"
+                    onClick={() => {
+                      onNavigate?.()
+                      router.push(routes.workspace(ws.slug))
+                    }}
+                    className="inline-flex items-center gap-2 rounded-lg border border-line bg-page px-3 py-1.5 text-xs font-medium text-fg hover:border-acc/50 transition-colors"
+                  >
+                    <Building2 className="h-3.5 w-3.5 text-acc" />
+                    <span>{ws.name}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </section>
+
+        <section>
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+            <h2 className="font-serif text-[22px] leading-tight text-fg sm:text-[26px]">{t('choose')}</h2>
+            <div role="radiogroup" aria-label={t('choose')} className="flex self-start rounded-ctl border border-line bg-panel p-1 sm:self-auto">
+              {(['MONTH', 'YEAR'] as const).map((b) => (
+                <button
+                  key={b}
+                  type="button"
+                  role="radio"
+                  aria-checked={billing === b}
+                  onClick={() => setBilling(b)}
+                  className={cn(
+                    'flex h-8 items-center gap-2 rounded-[6px] px-3 text-xs sm:text-small font-medium transition-colors duration-160',
+                    billing === b ? 'bg-ink text-on-ink' : 'text-fg/80 hover:text-fg'
+                  )}
+                >
+                  {b === 'MONTH' ? t('monthly') : t('yearly')}
+                  {b === 'YEAR' && (
+                    <span className={cn('rounded-full px-2 py-0.5 text-[11px] font-semibold', billing === b ? 'bg-on-ink/15 text-on-ink' : 'bg-ok-soft text-ok')}>
+                      {t('yearlyBadge', { months: 12 - data.yearlyMonths })}
+                    </span>
+                  )}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="mt-5 grid gap-4 md:grid-cols-3">
+            {data.plans.map((p) => (
+              <div key={p.id} className="flex flex-col rounded-box border border-line bg-panel p-4 sm:p-5">
+                <h3 className="text-label font-medium uppercase text-muted">{t(`plans.${p.id}.name`)}</h3>
+                <p className="mt-1.5 text-small text-muted">{t(`plans.${p.id}.fit`)}</p>
+                <p key={billing} className="swap-in mt-4 flex flex-wrap items-baseline gap-1.5">
+                  <span className="text-[24px] font-semibold leading-none tracking-[-0.01em] tabular-nums text-fg">
+                    {formatVnd(price(p), locale)}
+                  </span>
+                  <span className="text-small text-muted">{billing === 'YEAR' ? t('perYear') : t('perMonth')}</span>
+                </p>
+                <ul className="mt-4 grid gap-1.5 border-t border-line/70 pt-3 text-xs sm:text-small text-fg/80">
+                  <li>{t('planLimits', { properties: p.properties, rooms: p.rooms, staff: p.staff })}</li>
+                </ul>
+                <Button
+                  className="mt-5 w-full"
+                  size="md"
+                  onClick={() => {
+                    onNavigate?.()
+                    router.push(routes.workspaces())
+                  }}
+                >
+                  Tạo doanh nghiệp &amp; dùng thử
+                </Button>
+              </div>
+            ))}
+          </div>
+        </section>
+      </div>
     )
   }
 
@@ -112,13 +241,24 @@ export function BillingPanel({
     return t(`action.${c.kind}`, { price: amount })
   }
 
+  const targetSlug = data.workspace.slug || workspaceSlug || ''
   const goCheckout = (plan: PlanId, b: Billing) => {
     onNavigate?.()
-    router.push(routes.billingCheckout(workspaceSlug, plan, b))
+    router.push(routes.billingCheckout(targetSlug, plan, b))
   }
 
   return (
     <div className="space-y-8">
+      {accountLevel && data.ownedWorkspaces && data.ownedWorkspaces.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-line bg-page/70 px-4 py-2.5 text-xs text-muted">
+          <Building2 className="h-4 w-4 text-acc shrink-0" />
+          <span>Gói thuộc tài khoản của bạn · Áp dụng cho các doanh nghiệp sở hữu:</span>
+          <span className="font-semibold text-fg">
+            {data.ownedWorkspaces.map((w) => w.name).join(', ')}
+          </span>
+        </div>
+      )}
+
       {/* The plan in force */}
       <section className={cn('grid gap-6 rounded-box border border-line bg-panel p-5 sm:p-6', !inModal && 'lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:gap-10')}>
         <div>

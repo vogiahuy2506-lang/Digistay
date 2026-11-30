@@ -26,7 +26,7 @@ export interface WorkspaceShellData {
     /** Small Hotel Mode & per-module visibility preference. */
     sidebarMode: SidebarModePref
   }
-  workspaces: { id: string; name: string; slug: string; role: WorkspaceRole }[]
+  workspaces: { id: string; name: string; slug: string; isOwner: boolean; role: WorkspaceRole }[]
   userName?: string
   userEmail?: string
   userImage?: string
@@ -115,6 +115,7 @@ export async function loadWorkspaceShell(slug: string): Promise<WorkspaceShellDa
       id: w.id,
       name: w.name,
       slug: w.slug,
+      isOwner: w.ownerId === session.user.id,
       role: (w.ownerId === session.user.id ? 'ADMIN' : w.members[0]?.role ?? 'USER') as WorkspaceRole,
     })),
     userName: session.user.name || undefined,

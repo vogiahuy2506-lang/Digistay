@@ -126,6 +126,12 @@ export function AccountMenu({ name, email, image, variant, detail, isSuperAdmin,
     },
     ...(workspaceId
       ? [
+          {
+            key: 'billing',
+            label: tNav('billing'),
+            icon: <CreditCard className="w-4 h-4" aria-hidden="true" />,
+            onSelect: () => openModalAt('billing'),
+          },
           'divider' as const,
           {
             key: 'workspaceSettings',
@@ -138,12 +144,6 @@ export function AccountMenu({ name, email, image, variant, detail, isSuperAdmin,
             label: tNav('members'),
             icon: <UsersRound className="w-4 h-4" aria-hidden="true" />,
             onSelect: () => openModalAt('members'),
-          },
-          {
-            key: 'billing',
-            label: tNav('billing'),
-            icon: <CreditCard className="w-4 h-4" aria-hidden="true" />,
-            onSelect: () => openModalAt('billing'),
           },
         ]
       : []),
