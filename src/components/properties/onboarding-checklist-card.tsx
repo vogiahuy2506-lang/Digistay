@@ -4,6 +4,8 @@ import * as React from 'react'
 import { useRouter } from 'next/navigation'
 import {
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   ArrowRight,
   PlayCircle,
   Sparkles,
@@ -43,12 +45,14 @@ export function OnboardingChecklistCard({
     () => computeOnboardingChecklist(property),
     [property]
   )
+  const [expanded, setExpanded] = React.useState(() => completedCount < 3)
 
   if (isAllDone) {
     return null
   }
 
   const percent = Math.round((completedCount / totalCount) * 100)
+  const nextStep = steps.find((s) => !s.completed)
 
   const getStepHref = (id: OnboardingStepItem['id']): string => {
     switch (id) {
@@ -72,31 +76,63 @@ export function OnboardingChecklistCard({
   return (
     <>
       <Card className="mb-6 border-acc/30 bg-panel shadow-xs overflow-hidden">
-        <CardContent className="p-5 sm:p-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
-            <div className="space-y-1">
+        <CardContent className="p-4 sm:p-5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
+            <div className="space-y-0.5">
               <div className="flex items-center gap-2">
                 <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-acc/10 text-acc">
                   <Sparkles className="w-3.5 h-3.5" />
                 </span>
-                <h2 className="text-base font-semibold text-fg">
+                <h2 className="text-sm sm:text-base font-semibold text-fg">
                   Việc cần làm để nhận đơn đầu tiên
                 </h2>
+                <span className="text-xs font-semibold text-acc tabular-nums">
+                  {completedCount}/{totalCount} ({percent}%)
+                </span>
               </div>
-              <p className="text-xs text-muted">
-                Hoàn thành {totalCount} bước dưới đây để sẵn sàng đón khách và nhận đặt phòng trực tuyến. Danh sách sẽ tự ẩn khi bạn hoàn tất.
-              </p>
+              {expanded && (
+                <p className="text-xs text-muted pl-8">
+                  Hoàn thành {totalCount} bước dưới đây để sẵn sàng đón khách và nhận đặt phòng trực tuyến. Danh sách sẽ tự ẩn khi bạn hoàn tất.
+                </p>
+              )}
             </div>
-            <div className="flex items-center gap-3 shrink-0">
-              <span className="text-xs font-semibold text-fg tabular-nums">
-                {completedCount}/{totalCount} bước ({percent}%)
-              </span>
+            <div className="flex items-center gap-2 shrink-0">
+              {!expanded && nextStep && (
+                <Button
+                  size="sm"
+                  onClick={() => router.push(getStepHref(nextStep.id))}
+                >
+                  Tiếp theo: {nextStep.title}
+                  <ArrowRight className="w-3.5 h-3.5 ml-1.5" />
+                </Button>
+              )}
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setExpanded((v) => !v)}
+                aria-expanded={expanded}
+              >
+                {expanded ? (
+                  <>
+                    Thu gọn
+                    <ChevronUp className="w-4 h-4 ml-1" />
+                  </>
+                ) : (
+                  <>
+                    Xem {totalCount} bước
+                    <ChevronDown className="w-4 h-4 ml-1" />
+                  </>
+                )}
+              </Button>
             </div>
           </div>
 
           {/* Progress Bar */}
           <div
-            className="w-full h-2 rounded-full bg-fg/10 overflow-hidden mb-5"
+            className={cn(
+              'w-full h-1.5 rounded-full bg-fg/10 overflow-hidden',
+              expanded ? 'mb-4' : ''
+            )}
             role="progressbar"
             aria-valuenow={completedCount}
             aria-valuemin={0}
@@ -109,7 +145,8 @@ export function OnboardingChecklistCard({
           </div>
 
           {/* 7-Step Checklist */}
-          <div className="divide-y divide-line border border-line rounded-xl overflow-hidden bg-raised/30">
+          {expanded && (
+            <div className="divide-y divide-line border border-line rounded-xl overflow-hidden bg-raised/30">
             {steps.map((step) => (
               <div
                 key={step.id}
@@ -163,7 +200,8 @@ export function OnboardingChecklistCard({
                 </div>
               </div>
             ))}
-          </div>
+            </div>
+          )}
         </CardContent>
       </Card>
 

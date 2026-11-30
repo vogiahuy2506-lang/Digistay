@@ -22,7 +22,6 @@ import {
   Landmark,
   LayoutDashboard,
   Menu,
-  Moon,
   Newspaper,
   Package,
   PanelLeftClose,
@@ -31,7 +30,6 @@ import {
   ScrollText,
   Settings,
   Share2,
-  Sun,
   TicketPercent,
   UserCheck,
   UsersRound,
@@ -60,7 +58,6 @@ import { isNavItemVisible, type SidebarModePref } from '@/lib/sidebar-mode'
 import { useDialogBehavior } from '@/components/ui/dialog-behavior'
 import { AccountMenu } from './account-menu'
 import { NotificationBell } from './notification-bell'
-import { useTheme } from './theme-root'
 import { NAV_GROUPS, activeHref, primaryNav, workspaceNav, type NavGroup, type NavItem, type NavKey, type WorkspaceRole } from './nav'
 
 /** One icon per menu entry, so the grouped menu reads at a glance. */
@@ -263,6 +260,14 @@ export function WorkspaceShell(props: WorkspaceShellProps) {
   const closeDrawer = React.useCallback(() => setDrawerOpen(false), [])
   useDialogBehavior(drawerRef, drawerOpen, { onEscape: closeDrawer, modal: true })
   const size = useSidebarSize(props.sidebar, pathname)
+  const access = useWorkspaceAccess()
+  const labels = useDashLabels()
+  const switcher = useSwitcherItems({
+    slug: props.workspace.slug,
+    propertyId,
+    workspaces: props.workspaces,
+    workspace: props.workspace,
+  })
 
   // Following a link in the drawer closes it.
   React.useEffect(() => setDrawerOpen(false), [pathname])
@@ -284,17 +289,13 @@ export function WorkspaceShell(props: WorkspaceShellProps) {
         style={{ width: size.width }}
         className={cn(
           'hidden lg:flex flex-col shrink-0 h-screen sticky top-0 border-r border-line bg-page',
-          // Lifted above the page while something of its own spills over it: the bell, a menu, a rail label.
-          '[&:has([data-bell-open])]:z-[45] [&:has([role=menu])]:z-[45] [&:has([data-rail-tip])]:z-[45]',
+          // Lifted above the page while a rail tooltip spills over it.
+          '[&:has([data-rail-tip])]:z-[45]',
           !size.dragging && 'transition-[width] duration-200 ease-out motion-reduce:transition-none',
           size.clip && 'overflow-hidden'
         )}
       >
-        {size.collapsed ? (
-          <SidebarRail {...sidebar} onExpand={() => size.setCollapsed(false)} />
-        ) : (
-          <SidebarContent {...sidebar} onCollapse={() => size.setCollapsed(true)} />
-        )}
+        {size.collapsed ? <SidebarRail {...sidebar} /> : <SidebarContent {...sidebar} />}
         <div
           role="separator"
           aria-orientation="vertical"
@@ -317,24 +318,6 @@ export function WorkspaceShell(props: WorkspaceShellProps) {
         </div>
       </aside>
 
-      <header className="lg:hidden sticky top-0 z-30 [&:has([data-bell-open])]:z-[45] flex items-center gap-2 h-14 px-2 border-b border-line bg-page/95 backdrop-blur">
-        <button
-          type="button"
-          onClick={() => setDrawerOpen(true)}
-          aria-label={t('openMenu')}
-          aria-expanded={drawerOpen}
-          className="w-11 h-11 rounded-ctl flex items-center justify-center text-fg hover:bg-fg/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-acc"
-        >
-          <Menu className="w-5 h-5" aria-hidden="true" />
-        </button>
-        <Brand slug={props.workspace.slug} />
-        <div className="ml-auto pr-1 flex items-center gap-1">
-          <SidebarThemeToggle className="w-9 h-9" />
-          <HomeLink className="w-9 h-9" />
-          <NotificationBell />
-        </div>
-      </header>
-
       {drawerOpen && (
         <div className="lg:hidden fixed inset-0 z-40">
           <div className="absolute inset-0 bg-black/50" onClick={closeDrawer} aria-hidden="true" />
@@ -346,8 +329,7 @@ export function WorkspaceShell(props: WorkspaceShellProps) {
             tabIndex={-1}
             className="absolute inset-y-0 left-0 w-72 max-w-[85vw] flex flex-col bg-page border-r border-line animate-drawer-in motion-reduce:animate-none focus:outline-none"
           >
-            <div className="absolute top-3 right-3 flex items-center gap-1 z-10">
-              <SidebarThemeToggle className="w-9 h-9" />
+            <div className="absolute top-2.5 right-3 flex items-center gap-1 z-10">
               <button
                 type="button"
                 onClick={closeDrawer}
@@ -362,7 +344,86 @@ export function WorkspaceShell(props: WorkspaceShellProps) {
         </div>
       )}
 
-      <main className="flex-1 min-w-0">{props.children}</main>
+      <div className="flex-1 min-w-0 flex flex-col">
+        <header className="sticky top-0 z-30 [&:has([data-bell-open])]:z-[45] [&:has([role=menu])]:z-[45] flex items-center justify-between gap-3 h-14 px-3 lg:px-5 border-b border-line bg-page/95 backdrop-blur">
+          <div className="flex items-center gap-2 min-w-0">
+            <button
+              type="button"
+              onClick={() => setDrawerOpen(true)}
+              aria-label={t('openMenu')}
+              aria-expanded={drawerOpen}
+              className="lg:hidden w-10 h-10 rounded-ctl flex items-center justify-center text-fg hover:bg-fg/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-acc shrink-0"
+            >
+              <Menu className="w-5 h-5" aria-hidden="true" />
+            </button>
+            <div className="lg:hidden shrink-0">
+              <Brand slug={props.workspace.slug} />
+            </div>
+            <button
+              type="button"
+              onClick={() => size.setCollapsed(!size.collapsed)}
+              aria-label={size.collapsed ? t('expand') : t('collapse')}
+              title={size.collapsed ? t('expand') : t('collapse')}
+              className={cn(iconButton, 'hidden lg:flex w-9 h-9 shrink-0')}
+            >
+              {size.collapsed ? (
+                <PanelLeftOpen className="w-4 h-4" aria-hidden="true" />
+              ) : (
+                <PanelLeftClose className="w-4 h-4" aria-hidden="true" />
+              )}
+            </button>
+
+            <Dropdown
+              align="left"
+              className="w-72"
+              containerClassName="min-w-0"
+              trigger={
+                <button
+                  type="button"
+                  className="h-9 max-w-[200px] sm:max-w-[320px] flex items-center gap-2 px-2.5 rounded-ctl border border-line bg-panel text-left hover:border-muted transition-colors duration-160 focus:outline-none focus-visible:ring-2 focus-visible:ring-acc"
+                >
+                  <Building2 className="w-4 h-4 text-acc shrink-0" aria-hidden="true" />
+                  <span className="min-w-0 flex-1 flex items-center gap-1.5 overflow-hidden">
+                    <span className="text-sm font-medium text-fg truncate">
+                      {propertyId ? property?.name ?? '…' : props.workspace.name}
+                    </span>
+                    {propertyId && property?.subdomain && (
+                      <span className="hidden md:inline-block text-xs text-muted truncate">
+                        · {property.subdomain}.digistay.vn
+                      </span>
+                    )}
+                  </span>
+                  <ChevronDown className="w-4 h-4 text-muted shrink-0" aria-hidden="true" />
+                </button>
+              }
+            >
+              {switcher}
+            </Dropdown>
+          </div>
+
+          <div className="flex items-center gap-1.5 shrink-0">
+            <NotificationBell align="right" buttonClassName="w-9 h-9" />
+            <AccountMenu
+              variant="bar"
+              name={props.userName}
+              email={props.userEmail}
+              image={props.userImage}
+              detail={labels.role(access?.isOwner ? 'OWNER' : props.workspace.role)}
+              isSuperAdmin={props.isSuperAdmin}
+              links={[
+                {
+                  label: t('home'),
+                  href: '/',
+                  icon: <House className="w-4 h-4" aria-hidden="true" />,
+                },
+              ]}
+              onSignOut={() => signOut({ callbackUrl: '/login' })}
+            />
+          </div>
+        </header>
+
+        <main className="flex-1 min-w-0">{props.children}</main>
+      </div>
     </div>
   )
 }
@@ -380,39 +441,6 @@ function Brand({ slug }: { slug: string }) {
 
 const iconButton =
   'rounded-ctl flex items-center justify-center text-muted hover:text-fg hover:bg-fg/5 transition-colors duration-160 focus:outline-none focus-visible:ring-2 focus-visible:ring-acc'
-
-/** Digistay's home page (the public site), out of the workspace. */
-function HomeLink({ className, ...tip }: { className: string } & Partial<TipHandlers>) {
-  const t = useTranslations('dash.common.nav')
-  return (
-    <Link href="/" aria-label={t('home')} title={tip.onMouseEnter ? undefined : t('home')} className={cn(iconButton, className)} {...tip}>
-      <House className="w-4 h-4" aria-hidden="true" />
-    </Link>
-  )
-}
-
-/** Theme toggle directly on sidebar and mobile header */
-function SidebarThemeToggle({ className, ...tip }: { className: string } & Partial<TipHandlers>) {
-  const theme = useTheme()
-  const dark = theme?.preference === 'dark'
-  const t = useTranslations('dash.common.shell')
-
-  if (!theme) return null
-
-  const label = dark ? t('toLight') : t('toDark')
-  return (
-    <button
-      type="button"
-      onClick={() => theme.setPreference(dark ? 'light' : 'dark')}
-      aria-label={label}
-      title={tip.onMouseEnter ? undefined : label}
-      className={cn(iconButton, className)}
-      {...tip}
-    >
-      {dark ? <Sun className="w-4 h-4 text-warn" aria-hidden="true" /> : <Moon className="w-4 h-4" aria-hidden="true" />}
-    </button>
-  )
-}
 
 /**
  * The menu entries the user may open, by section, and the tab's title:
@@ -467,15 +495,12 @@ function useSwitcherItems({ slug, propertyId, workspaces, workspace }: { slug: s
   ]
 }
 
-function SidebarContent(props: SidebarProps & { onCollapse?: () => void }) {
-  const { workspace, workspaces, userName, userEmail, userImage, isSuperAdmin, property, propertyId, onCollapse } = props
+function SidebarContent(props: SidebarProps) {
   const t = useTranslations('dash.common.nav')
-  const labels = useDashLabels()
-  const { slug, access, current, sections } = useSidebarNav(props)
-  const switcher = useSwitcherItems({ slug, propertyId, workspaces, workspace })
+  const { slug, current, sections } = useSidebarNav(props)
 
   // The menu scrolls when the window is short: a fade over its last visible
-  // items says there is more below, above the account block.
+  // items says there is more below.
   const navRef = React.useRef<HTMLElement>(null)
   const [more, setMore] = React.useState(false)
   React.useEffect(() => {
@@ -516,54 +541,12 @@ function SidebarContent(props: SidebarProps & { onCollapse?: () => void }) {
 
   return (
     <div className="flex flex-col h-full min-h-0 w-full min-w-0">
-      <div className="px-3 pt-3 pb-2 shrink-0 flex items-center justify-between gap-1 w-full min-w-0">
+      <div className="h-14 px-4 border-b border-line shrink-0 flex items-center">
         <Brand slug={slug} />
-        {/* On phones the top bar has these; the drawer's close button sits here. */}
-        <div className="hidden lg:flex items-center gap-0.5">
-          <SidebarThemeToggle className="w-8 h-8" />
-          <HomeLink className="w-8 h-8" />
-          <NotificationBell align="left" buttonClassName="w-8 h-8" />
-          {onCollapse && (
-            <button type="button" onClick={onCollapse} aria-label={t('collapse')} title={t('collapse')} className={cn(iconButton, 'w-8 h-8')}>
-              <PanelLeftClose className="w-4 h-4" aria-hidden="true" />
-            </button>
-          )}
-        </div>
       </div>
 
-      {/* Context switcher: the hotel being managed, or the workspace. */}
-      <div className="px-3 pb-2 shrink-0 w-full min-w-0 max-w-full overflow-hidden">
-        <Dropdown
-          align="left"
-          className="w-full"
-          containerClassName="w-full min-w-0 max-w-full"
-          trigger={
-            <button
-              type="button"
-              className="w-full min-w-0 max-w-full overflow-hidden flex items-center gap-2 px-3 py-2.5 rounded-box border border-line bg-panel text-left hover:border-muted transition-colors duration-160 focus:outline-none focus-visible:ring-2 focus-visible:ring-acc"
-            >
-              <span className="min-w-0 flex-1 overflow-hidden">
-                <span className="block text-sm font-medium text-fg truncate">
-                  {propertyId ? property?.name ?? '…' : workspace.name}
-                </span>
-                <span className="block text-xs text-muted truncate">
-                  {propertyId
-                    ? property
-                      ? `${property.subdomain}.digistay.vn`
-                      : ''
-                    : labels.role(access?.isOwner ? 'OWNER' : workspace.role)}
-                </span>
-              </span>
-              <ChevronDown className="w-4 h-4 text-muted shrink-0" aria-hidden="true" />
-            </button>
-          }
-        >
-          {switcher}
-        </Dropdown>
-      </div>
-
-      <div className="relative flex-1 min-h-0 flex flex-col">
-        <nav ref={navRef} aria-label={t('main')} className="flex-1 min-h-0 overflow-y-auto px-3 pb-2">
+      <div className="relative flex-1 min-h-0 flex flex-col pt-3">
+        <nav ref={navRef} aria-label={t('main')} className="flex-1 min-h-0 overflow-y-auto px-3 pb-3">
           {sections.map(({ group, items }) =>
             group === 'main' ? (
               <div key={group} className="space-y-0.5">
@@ -588,8 +571,6 @@ function SidebarContent(props: SidebarProps & { onCollapse?: () => void }) {
           </div>
         )}
       </div>
-
-      <UserBlock name={userName} email={userEmail} image={userImage} role={access?.isOwner ? 'OWNER' : workspace.role} isSuperAdmin={isSuperAdmin} />
     </div>
   )
 }
@@ -607,12 +588,10 @@ interface TipHandlers {
  * its right on hover or focus (drawn fixed, so the scrolling menu does not
  * clip it), the switcher and the account behind their own buttons.
  */
-function SidebarRail(props: SidebarProps & { onExpand: () => void }) {
-  const { workspace, workspaces, userName, userEmail, userImage, isSuperAdmin, property, propertyId, onExpand } = props
+function SidebarRail(props: SidebarProps) {
+  const { workspace } = props
   const t = useTranslations('dash.common.nav')
-  const labels = useDashLabels()
-  const { slug, access, current, sections } = useSidebarNav(props)
-  const switcher = useSwitcherItems({ slug, propertyId, workspaces, workspace })
+  const { slug, current, sections } = useSidebarNav(props)
   const [tip, setTip] = React.useState<{ label: string; top: number } | null>(null)
 
   const tipFor = (label: string): TipHandlers => {
@@ -635,47 +614,19 @@ function SidebarRail(props: SidebarProps & { onExpand: () => void }) {
   // relative: holds each sr-only name inside the scrolling menu, or the names below the fold stretch the page.
   const railItem =
     'relative w-10 h-10 shrink-0 rounded-ctl flex items-center justify-center transition-colors duration-160 focus:outline-none focus-visible:ring-2 focus-visible:ring-acc'
-  const context = propertyId ? property?.name ?? '…' : workspace.name
 
   return (
     <div className="flex flex-col h-full min-h-0 items-center">
-      <div className="pt-3 pb-1 shrink-0 flex flex-col items-center gap-1">
-        <Link href={routes.workspace(slug)} className={cn(railItem, 'mb-1')} {...tipFor(workspace.name)}>
+      <div className="h-14 w-full border-b border-line shrink-0 flex items-center justify-center">
+        <Link href={routes.workspace(slug)} className={railItem} {...tipFor(workspace.name)}>
           <Image src="/icon.png" alt="Digistay" width={512} height={512} className="h-[26px] w-[26px]" />
         </Link>
-        <button type="button" onClick={onExpand} aria-label={t('expand')} className={cn(railItem, 'text-muted hover:text-fg hover:bg-fg/5')} {...tipFor(t('expand'))}>
-          <PanelLeftOpen className="w-4 h-4" aria-hidden="true" />
-        </button>
-        <HomeLink className="w-10 h-10" {...tipFor(t('home'))} />
-        <SidebarThemeToggle className="w-10 h-10" />
-        <NotificationBell align="left" buttonClassName="w-10 h-10" />
-      </div>
-
-      <div className="py-2 shrink-0">
-        <Dropdown
-          align="left"
-          className="w-64"
-          trigger={
-            <button
-              type="button"
-              aria-label={context}
-              className={cn(railItem, 'border border-line bg-panel text-muted hover:border-muted hover:text-fg')}
-              {...tipFor(
-                propertyId && property ? `${property.name} · ${property.subdomain}.digistay.vn` : `${workspace.name} · ${labels.role(access?.isOwner ? 'OWNER' : workspace.role)}`
-              )}
-            >
-              <Building2 className="w-4 h-4" aria-hidden="true" />
-            </button>
-          }
-        >
-          {switcher}
-        </Dropdown>
       </div>
 
       <nav
         aria-label={t('main')}
         onScroll={() => setTip(null)}
-        className="flex-1 min-h-0 w-full overflow-y-auto pb-2 flex flex-col items-center [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="flex-1 min-h-0 w-full overflow-y-auto py-3 flex flex-col items-center [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {sections.map(({ group, items }, index) => (
           <div key={group} role={group === 'main' ? undefined : 'group'} aria-label={group === 'main' ? undefined : t(`groups.${group}`)} className="flex flex-col items-center gap-0.5">
@@ -700,18 +651,6 @@ function SidebarRail(props: SidebarProps & { onExpand: () => void }) {
         ))}
       </nav>
 
-      <div className="shrink-0 w-full border-t border-line py-2 flex justify-center">
-        <AccountMenu
-          variant="rail"
-          name={userName}
-          email={userEmail}
-          image={userImage}
-          detail={labels.role(access?.isOwner ? 'OWNER' : workspace.role)}
-          isSuperAdmin={isSuperAdmin}
-          onSignOut={() => signOut({ callbackUrl: '/login' })}
-        />
-      </div>
-
       {tip && (
         <div
           data-rail-tip=""
@@ -722,30 +661,6 @@ function SidebarRail(props: SidebarProps & { onExpand: () => void }) {
           {tip.label}
         </div>
       )}
-    </div>
-  )
-}
-
-/**
- * The foot of the sidebar: the user, whose row opens the account menu
- * (profile, theme, language, sign out) upwards.
- */
-function UserBlock({ name, email, image, role, isSuperAdmin }: { name?: string; email?: string; image?: string; role: WorkspaceRole | 'OWNER'; isSuperAdmin?: boolean }) {
-  const labels = useDashLabels()
-
-  return (
-    <div className="shrink-0 border-t border-line px-3 py-2">
-      {/* signOut() sends NextAuth's CSRF token; the old bare form POST had none,
-          so NextAuth ignored it and the session survived. */}
-      <AccountMenu
-        variant="sidebar"
-        name={name}
-        email={email}
-        image={image}
-        detail={labels.role(role)}
-        isSuperAdmin={isSuperAdmin}
-        onSignOut={() => signOut({ callbackUrl: '/login' })}
-      />
     </div>
   )
 }

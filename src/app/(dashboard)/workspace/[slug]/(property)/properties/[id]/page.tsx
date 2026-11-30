@@ -312,18 +312,8 @@ export default function PropertyDetailPage() {
 
   return (
     <PageContainer>
-      {/* Back button and header */}
-      <div className="flex items-center gap-4 mb-6">
-        <Button variant="ghost" onClick={() => router.push(routes.workspace(slug))}>
-          <ArrowLeft className="w-4 h-4 mr-2" />
-          {tc('actions.back')}
-        </Button>
-      </div>
-
-      {/* The name keeps the full width until there is room for the buttons
-          beside it (xl): at tablet width they took it and broke it over two lines.
-          The status is a badge after the address, not a fourth button-sized pill. */}
-      <div className="flex flex-col xl:flex-row xl:items-end justify-between gap-4 mb-6">
+      {/* Property Header */}
+      <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4 mb-6">
         <div className="min-w-0 flex-1 flex items-start gap-3">
           {property.logo && (
             <div className="relative w-12 h-12 rounded-xl overflow-hidden border border-line bg-page shrink-0 shadow-sm mt-0.5">
@@ -370,15 +360,15 @@ export default function PropertyDetailPage() {
       </div>
       <EditPropertyModal property={property} isOpen={showEditModal} onClose={() => setShowEditModal(false)} onSaved={fetchProperty} />
 
+      {/* Today at the hotel first: live KPIs, arrivals, departures, and revenue */}
+      <TodayOverview slug={slug} propertyId={propertyId} />
+
       {/* 7-Step Onboarding Checklist ("Việc cần làm để nhận đơn đầu tiên") */}
       <OnboardingChecklistCard
         slug={slug}
         propertyId={propertyId}
         property={property}
       />
-
-      {/* Today at the hotel first (the figures the calendar page had), then the property. */}
-      <TodayOverview slug={slug} propertyId={propertyId} />
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             {/* Images */}
             <div className="lg:col-span-2">
