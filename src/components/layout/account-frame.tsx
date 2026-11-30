@@ -11,7 +11,7 @@ import { cn } from '@/lib/utils'
 export function AccountFrame({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-screen flex-col">
-      <MarketingHeader />
+      <MarketingHeader showDashboardLink={false} />
       <main className={cn(frame, 'flex-1')}>{children}</main>
     </div>
   )

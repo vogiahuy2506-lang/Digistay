@@ -3,15 +3,21 @@
 import * as React from 'react'
 import Link from 'next/link'
 import { signOut } from 'next-auth/react'
-import { LayoutGrid, LogOut, UserRound } from 'lucide-react'
+import { CreditCard, LayoutGrid, LogOut, UserRound } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { AccountProfileModal } from '@/components/layout/account-profile-modal'
+import { AccountProfileModal, type AccountModalTab } from '@/components/layout/account-profile-modal'
+import { ThemeToggle } from './ThemeToggle'
+import { LocaleToggle } from './LocaleToggle'
 
 export interface MarketingAccountLabels {
   /** the button's name, e.g. "Tài khoản a@b.vn" */
   menu: string
   dashboard: string
   profile: string
+  billing?: string
+  language?: string
+  toDark?: string
+  toLight?: string
   signOut: string
 }
 
@@ -61,9 +67,20 @@ export async function signOutToHome() {
  * outside or Tab closes it. Labels come from the server header (the public
  * pages do not load the dashboard's messages).
  */
-export function MarketingAccount({ email, labels }: { email: string; labels: MarketingAccountLabels }) {
+export function MarketingAccount({
+  email,
+  locale = 'vi',
+  theme = 'light',
+  labels,
+}: {
+  email: string
+  locale?: 'vi' | 'en'
+  theme?: 'light' | 'dark'
+  labels: MarketingAccountLabels
+}) {
   const [open, setOpen] = React.useState(false)
   const [profileOpen, setProfileOpen] = React.useState(false)
+  const [modalTab, setModalTab] = React.useState<AccountModalTab>('info')
   const rootRef = React.useRef<HTMLDivElement>(null)
   const buttonRef = React.useRef<HTMLButtonElement>(null)
   const id = React.useId()
@@ -153,13 +170,35 @@ export function MarketingAccount({ email, labels }: { email: string; labels: Mar
             className={cn(item, 'cursor-pointer')}
             onClick={() => {
               setOpen(false)
+              setModalTab('info')
               setProfileOpen(true)
             }}
           >
             <UserRound className="h-4 w-4 text-muted pointer-events-none" aria-hidden />
             {labels.profile}
           </button>
-          <div className="my-1.5 border-t border-line" role="separator" />
+          <button
+            role="menuitem"
+            type="button"
+            className={cn(item, 'cursor-pointer')}
+            onClick={() => {
+              setOpen(false)
+              setModalTab('billing')
+              setProfileOpen(true)
+            }}
+          >
+            <CreditCard className="h-4 w-4 text-muted pointer-events-none" aria-hidden />
+            {labels.billing || 'Gói & thanh toán'}
+          </button>
+          {labels.toDark && labels.toLight && labels.language && (
+            <div className="my-1.5 flex items-center justify-between gap-2 border-y border-line px-3.5 py-2">
+              <ThemeToggle initial={theme} toDark={labels.toDark} toLight={labels.toLight} />
+              <LocaleToggle locale={locale} label={labels.language} />
+            </div>
+          )}
+          {!(labels.toDark && labels.toLight && labels.language) && (
+            <div className="my-1.5 border-t border-line" role="separator" />
+          )}
           <button
             role="menuitem"
             type="button"
@@ -174,7 +213,7 @@ export function MarketingAccount({ email, labels }: { email: string; labels: Mar
           </button>
         </div>
       )}
-      <AccountProfileModal isOpen={profileOpen} onClose={() => setProfileOpen(false)} />
+      <AccountProfileModal isOpen={profileOpen} onClose={() => setProfileOpen(false)} defaultTab={modalTab} />
     </div>
   )
 }

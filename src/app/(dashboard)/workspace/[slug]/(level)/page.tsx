@@ -41,7 +41,6 @@ import {
 } from 'lucide-react'
 import { apiError } from '@/lib/i18n/api-errors'
 import { addressLocality } from '@/lib/vn-admin/address'
-import { RecentlyDeleted } from '@/components/deletion/recently-deleted'
 import { PROPERTY_TYPE_LABELS, type PropertyTypeValue } from '@/lib/properties/property-types'
 
 interface Property {
@@ -280,11 +279,6 @@ export default function WorkspaceDashboardPage() {
             />
           ))}
         </div>
-      )}
-
-      {/* Properties deleted in the last 30 days, for the owner (who alone gets the list). */}
-      {access?.isOwner && workspace && (
-        <RecentlyDeleted kind="property" workspaceId={workspace.id} slug={slug} />
       )}
 
       {workspace && (

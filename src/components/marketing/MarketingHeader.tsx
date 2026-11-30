@@ -33,10 +33,12 @@ export async function MarketingHeader({
   active,
   context,
   actions,
+  showDashboardLink = true,
 }: {
   active?: MarketingPage
   context?: React.ReactNode
   actions?: React.ReactNode
+  showDashboardLink?: boolean
 }) {
   const t = await getTranslations('marketing.nav')
   const current = await getLocale()
@@ -49,7 +51,7 @@ export async function MarketingHeader({
 
   return (
     <header className="relative border-b border-line/70">
-      <div className={cn(frame, 'flex items-center justify-between gap-8 py-3 pr-3 lg:py-5 lg:pr-20')}>
+      <div className={cn(frame, 'flex items-center justify-between gap-6 py-3 lg:py-4')}>
         <div className={cn('flex min-w-0 items-center', context ? 'gap-3 lg:gap-5' : 'gap-14')}>
           <Link href="/" className="shrink-0 rounded-ctl">
             <span className="lg:hidden">
@@ -83,17 +85,40 @@ export async function MarketingHeader({
           </nav>
         </div>
 
-        <div className="flex shrink-0 items-center gap-1 text-[14px] lg:gap-5">
+        <div className="flex shrink-0 items-center gap-2 text-[14px] lg:gap-3">
           {actions}
-          <div className="hidden items-center gap-2 lg:flex">
-            <ThemeToggle initial={theme} toDark={t('toDark')} toLight={t('toLight')} />
-            <LocaleToggle locale={locale} label={t('language')} />
-          </div>
+          {!email && (
+            <div className="hidden items-center gap-2 lg:flex">
+              <ThemeToggle initial={theme} toDark={t('toDark')} toLight={t('toLight')} />
+              <LocaleToggle locale={locale} label={t('language')} />
+            </div>
+          )}
           {email ? (
-            <MarketingAccount
-              email={email}
-              labels={{ menu: t('account', { email }), dashboard: t('toDashboard'), profile: t('profile'), signOut: t('signOut') }}
-            />
+            <>
+              {showDashboardLink && (
+                <Link
+                  href="/workspaces"
+                  className={cn(inkButton, 'hidden sm:inline-flex h-9 px-3.5 text-[13px]')}
+                >
+                  {t('toDashboard')}
+                </Link>
+              )}
+              <MarketingAccount
+                email={email}
+                locale={locale}
+                theme={theme}
+                labels={{
+                  menu: t('account', { email }),
+                  dashboard: t('toDashboard'),
+                  profile: t('profile'),
+                  billing: locale === 'en' ? 'Plans & billing' : 'Gói & thanh toán',
+                  language: t('language'),
+                  toDark: t('toDark'),
+                  toLight: t('toLight'),
+                  signOut: t('signOut'),
+                }}
+              />
+            </>
           ) : (
             <>
               <Link

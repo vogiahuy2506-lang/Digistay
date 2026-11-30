@@ -34,7 +34,6 @@ import { BUSINESS_TYPES, CURRENCIES, TIMEZONES, type BusinessType, workspaceSett
 import { finishSlugInput, onNameTyped, onSlugTyped, slugFromName } from './slug-input'
 import { DeleteWorkspaceDialog } from '@/components/deletion/delete-workspace-dialog'
 import { isRole } from '@/lib/auth/permissions'
-import { RecentlyDeleted } from '@/components/deletion/recently-deleted'
 import { ProvinceWardFields } from '@/components/address/province-ward-fields'
 import { getPropertyTypeOptions, type PropertyTypeValue } from '@/lib/properties/property-types'
 
@@ -511,8 +510,6 @@ export default function WorkspacesPage() {
           </div>
         )}
 
-        {/* The owner's workspaces deleted in the last 30 days, to restore. */}
-        <RecentlyDeleted kind="workspace" reloadKey={deletedVersion} />
       </div>
 
       <Modal isOpen={leaving !== null} onClose={() => setLeaving(null)} size="sm" title={t('leave.title', { name: leaving?.name ?? '' })}>
